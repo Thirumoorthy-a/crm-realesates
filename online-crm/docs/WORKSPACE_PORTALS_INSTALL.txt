@@ -1,0 +1,92 @@
+MURUGAN CRM - WORKSPACE AND PORTAL CAPTURE UPDATE - 10 December 2026
+
+WHAT CHANGED
+Clean green/charcoal workspace, fixed sidebar, readable cards and phone layouts.
+Dashboard: today's leads, follow-ups, site visits and confirmed bookings.
+Quick actions and a compact Lead inbox with an expandable Add lead form.
+Integration marketplace for Magicbricks, JustDial, Housing.com, 99acres and
+IndiaProperty, alongside existing Facebook/Instagram, WhatsApp and Google.
+Portal-specific employee assignment, campaign labels, payload field mapping,
+one-time tokens, pause/resume, token replacement and authenticated webhooks.
+Compatible Housing.com, JustDial and IndiaProperty email notifications are
+recognised alongside existing Magicbricks/99acres/OLX parsing.
+
+UPLOAD IN CPANEL (NO TERMINAL)
+1. Back up application files and export the database.
+2. If the previous 1.2.0 call-report server update is not installed, import
+   docs/CALL_REPORTS_SETUP.sql in the selected CRM database. It only adds the call
+   table. Portal capture uses existing integration tables; no reset SQL is needed.
+3. For future email enquiries only, mark old portal notification emails read
+   BEFORE enabling the expanded importer. It processes compatible UNREAD emails.
+4. Upload crm-workspace-portals-update.zip to:
+   /home/muruganlanddev/crm.muruganlanddevelopers.com
+   Extract beside artisan, replacing included files. Not inside public/.
+5. Preserve .env, APP_KEY, credentials, uploads and Firebase private keys.
+6. Clear ONLY generated .php views inside storage/framework/views, keeping the
+   folder and .gitignore. If present, remove bootstrap/cache/config.php and
+   generated bootstrap/cache/routes-*.php. Keep packages.php and services.php.
+   Refresh the website. New routes and config must become available.
+7. Keep existing queue-worker and email-fetch cron jobs running. Portal webhooks
+   require no new polling cron. Existing account IDs/tokens are unchanged.
+8. No replacement APK is needed. This updates the WEBSITE and mobile-browser
+   design, not native Flutter screens. Existing apps still show assigned leads.
+
+CONNECT A PORTAL
+Integrations > choose portal > Set up webhook.
+Choose name, employee and default project/campaign label. Employees must be
+active, available and in an active team.
+Expand Payload field mapping and match the portal's actual JSON/form fields.
+Examples: external_id=lead_id, phone=buyer.mobile. A unique portal enquiry ID
+is required; do not generate a new ID on each retry.
+Create connection, then copy the URL and Bearer token privately to the portal's
+authorised integration team. Token is displayed once and stored as an encrypted
+hash. If lost, generate a replacement and update the provider.
+Ask them to activate delivery, confirm fields, and test one authorised enquiry.
+Monitor Event inbox and Main Leads. Receiving appears after successful processing.
+New assigned leads use the existing notification and mobile push pipeline.
+Existing customers keep their lead owner; repeat submissions add enquiry history.
+
+DELIVERY CONTRACT
+POST https://crm.muruganlanddevelopers.com/webhooks/portals/ACCOUNT_ID
+Authorization: Bearer YOUR_GENERATED_TOKEN
+Content-Type: application/json
+{
+  "external_id": "unique-enquiry-123",
+  "name": "Buyer name",
+  "phone": "+919876543210",
+  "email": "buyer@example.com",
+  "campaign": "Kuberan Nagar",
+  "inquiry": "Interested in a residential plot"
+}
+JSON or form bodies are supported. HTTP 202 means accepted; repeated external
+IDs are not queued again. Invalid tokens return 401; invalid buyer data returns
+422. Webhook challenge verification is not needed for this endpoint.
+
+ACTIVATION AND LIMITS
+This is your own secure inbound endpoint with configurable field mapping, not
+a certified NeoDove connector, scraper, or automatic third-party account login.
+Provider delivery must be enabled by its team or an authorised adapter sending
+the documented contract. Obtain provider documentation if its authentication
+or payload cannot match this endpoint.
+No portal account access or real payload samples were supplied, so actual
+provider delivery has NOT been activated or tested. Email templates must contain
+identifiable buyer contact fields. Promotional messages are not leads.
+CSV/Excel import remains available where direct delivery is not offered.
+Existing integrations, credentials, ad rules, teams, employees and leads stay.
+WhatsApp remains ADS ONLY. Call statistics still use employee-confirmed results;
+this update does not add SIM call-log access or recording.
+
+REFERENCE REVIEW
+https://neodove.com/marketplace-integration/
+NeoDove's own guides require provider-team activation:
+https://docs.neodove.com/admin-portal/integrations/magicbricks-integration
+https://docs.neodove.com/admin-portal/integrations/justdial-integration
+https://docs.neodove.com/admin-portal/integrations/99acres-integration
+Only workflow/layout patterns were used; original Murugan branding is retained.
+
+TESTING
+Backend tests cover all five portal endpoints, attribution, employee assignment,
+deduplication, field mapping, token rotation, pause/resume, invalid phones and
+sender-domain/promotion email filters. Browser checks cover synthetic connection
+creation, authenticated delivery, deduplication and Main Leads visibility.
+No real portal requests, production changes or customer calls were performed.

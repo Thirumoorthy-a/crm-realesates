@@ -1,0 +1,35 @@
+Murugan CRM - local verification, 10 December 2026
+
+Environment: isolated synthetic test records; production data was not changed.
+
+PASS: Backend SQLite suite: 111 tests, 899 assertions.
+PASS: Backend MariaDB suite: 111 tests, 899 assertions.
+PASS: Flutter analyzer: no issues.
+PASS: Flutter suite: 26 tests.
+PASS: Website responsive audit: 101 checks across 320, 360, 390, 768 and
+      1440 pixel widths; no failed checks or browser JavaScript errors.
+PASS: Browser CRUD: 9 workflows covering employee creation, editing, login,
+      delete cancellation and confirmed deletion; lead creation, listing,
+      status changes, detail/history reading and saved note readback.
+PASS: Portal browser workflow: setup, provider defaults, masked token handoff,
+      authenticated synthetic delivery, duplicate prevention, main lead inbox,
+      receiving status and lead form opening.
+
+Backend coverage includes employees and permissions, teams, projects, customers,
+lead assignment and repeat enquiries, notes, follow-ups, site visits, inventory,
+bookings and payments, imports, integration settings, WhatsApp ad routing,
+portal webhooks, event inbox controls, call reports and mobile API operations.
+Protected records use the supported cancellation/disable safeguards instead
+of unrestricted deletion.
+
+Flutter coverage includes lead metadata parsing and create/edit forms, notes,
+tracked call confirmation, call-dialog lifecycle, app locking, app-only Tamil,
+theme switching, follow-up and visit completion/cancellation, and sound-preview
+invocation/error handling.
+
+Limits: automated coverage is not proof that every possible input or device
+works. Production login/CRUD, actual supplier delivery, physical SIM calls,
+device notification volume and audible background push were not verified in
+this run. Call connection and duration are employee-confirmed. No live push
+announcement was sent. Native sound-preview tests do not prove audible sound
+on a physical phone.

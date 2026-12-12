@@ -1,0 +1,7 @@
+@extends('layouts.app')
+@section('title', 'Private documents')
+@section('content')
+<div class="page-heading"><div><p class="eyebrow">{{ ucfirst($type) }} #{{ $record->id }}</p><h1>Private documents</h1><p class="muted">Approval documents, property images, and customer or booking documents.</p></div></div>
+<section class="panel"><div class="table-wrap"><table><thead><tr><th>File</th><th>Type</th><th>Size</th><th>Uploaded</th></tr></thead><tbody>@forelse($attachments as $file)<tr><td><a href="{{ route('documents.download',$file->id) }}">{{ $file->name }}</a></td><td>{{ $file->mime }}</td><td>{{ number_format($file->size / 1024,1) }} KB</td><td>{{ $file->created_at }}</td></tr>@empty<tr><td colspan="4" class="empty">No documents uploaded.</td></tr>@endforelse</tbody></table></div>{{ $attachments->links() }}</section>
+@if(($type === 'lead' && auth()->user()->can('update',$record)) || auth()->user()->can('manage-company'))<section class="panel"><h2>Upload document</h2><p class="muted">PDF, JPG, PNG or WebP. Maximum 10 MB. Downloads require CRM access; files are not publicly linked.</p><form method="post" enctype="multipart/form-data" action="{{ route('documents.store',[$type,$record->id]) }}" class="stack-form">@csrf<label>Document<input type="file" name="document" accept=".pdf,.jpg,.jpeg,.png,.webp" required></label><button>Upload privately</button></form></section>@endif
+@endsection

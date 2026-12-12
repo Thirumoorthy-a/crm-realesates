@@ -1,0 +1,6 @@
+@extends('layouts.app')
+@section('title', 'Bulk lead transfer')
+@section('content')
+<div class="page-heading"><div><p class="eyebrow">Lead ownership</p><h1>Bulk lead transfer</h1><p class="muted">Transfer up to 100 leads with availability, capacity and project-team checks.</p></div></div>
+<section class="panel"><form method="post" action="{{ route('leads.bulk.store') }}" class="stack-form" onsubmit="return confirm('Transfer the listed leads and their pending work to this executive?')">@csrf<input type="hidden" name="idempotency_key" value="{{ (string)\Illuminate\Support\Str::uuid() }}"><label>Lead numeric IDs, separated by commas or spaces<textarea name="lead_ids" rows="4" placeholder="1, 2, 3" required>{{ old('lead_ids') }}</textarea></label><label>New executive<select name="assigned_user_id" required>@foreach($executives as $executive)<option value="{{ $executive->id }}">{{ $executive->name }} &middot; {{ $executive->team?->name }}</option>@endforeach</select></label><label>Reason<textarea name="reason" required maxlength="3000">{{ old('reason') }}</textarea></label><button>Transfer leads</button></form><p class="muted">If any lead fails validation, the whole batch is rolled back.</p></section>
+@endsection

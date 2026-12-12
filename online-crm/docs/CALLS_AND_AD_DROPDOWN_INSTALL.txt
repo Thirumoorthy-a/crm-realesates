@@ -1,0 +1,55 @@
+MURUGAN CRM 1.2.0 - 10 December 2026
+
+INSTALL SERVER FIRST (cPanel; no terminal needed)
+1. Export a database backup and keep your current website files.
+2. In phpMyAdmin select muruganlanddev_crmmuruganland and import CALL_REPORTS_SETUP.sql.
+   It only adds agent_calls. It does not clear leads, messages or connections.
+3. Upload crm-calls-ad-dropdown-server.zip to
+   /home/muruganlanddev/crm.muruganlanddevelopers.com and extract beside artisan.
+   Overwrite matching files. Do not extract into public/.
+4. Keep .env, APP_KEY, uploaded files, Firebase private keys and all existing data.
+5. Clear generated .php view files inside storage/framework/views (keep the folder
+   and .gitignore). If present, remove only the generated bootstrap/cache/routes-*.php
+   route-cache file so the new routes become available. Keep packages.php/services.php.
+6. Install the correct signed 1.2.0 APK over the existing signed app. Most modern
+   phones use arm64-v8a. Older 32-bit phones use armeabi-v7a. Do not uninstall or
+   clear app data; let pending offline notes synchronize first. The release key
+   is unchanged. Do not use an emulator APK on a phone.
+
+WHATSAPP AD ASSIGNMENT
+Open Administration > WhatsApp lead connection > Assign individual ads.
+Captured Ad ID lists distinct numeric IDs seen in stored ad referrals for this
+connection, with headline labels. IDs already received appear even when their
+messages are linked to normal leads. Very old messages removed by retention or
+cleanup cannot supply an ID; use manual entry for those.
+Select an ID from the dropdown OR paste a manual Ad/source ID before its first
+lead arrives. Manual entry takes priority when both are filled. Enter project
+label, select employee, and Save ad assignment. Existing rules remain intact.
+Ads-only capture remains enforced. Direct WhatsApp messages are still ignored.
+
+CALL TRACKING
+Mobile: Leads > Call customer. The app records whether the dialler opened. On
+return, choose actual result, enter connected talk duration in SECONDS, add
+notes and Save. Cancelled outcome dialogs leave an unconfirmed attempt.
+Reports > Employee call reports shows date and employee filters, attempts,
+employee-confirmed connections, total talk time, average connected duration,
+unconfirmed attempts and paginated call history. Tap your own unconfirmed call
+to complete it later. Employees see their own calls; managers see permitted
+staff; administrators can see all. Offline calls/results queue for upload.
+Offline attempt dates reflect when the server accepts the attempt, not a
+verified telecom timestamp.
+
+Website: Reports > Employee call reports. Lead details > Tracked call records
+a dial request and opens the device's dial handler. Confirm result below it.
+If the browser has no telephone handler, choose Cancelled; opening a tel link
+does not prove a telephone call was placed. Existing ordinary notes are not
+retroactively converted into verified call statistics.
+
+IMPORTANT ACCURACY LIMIT
+This is CRM dial-attempt tracking plus EMPLOYEE-CONFIRMED results/talk time.
+It does not read SIM call logs, monitor all phone calls, record audio, or
+automatically verify whether the recipient answered. Native dialler/background
+time is never presented as connected talk duration. Calls outside the CRM are
+not tracked. A telecom integration would be needed for verified call records.
+
+No live server changes or real customer calls were performed during testing.

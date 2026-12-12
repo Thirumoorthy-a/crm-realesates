@@ -1,0 +1,5 @@
+# Copy to key.properties locally. Keep the real keystore outside this repository.
+storeFile=C:/private-signing/murugan-upload.jks
+storePassword=REPLACE_LOCALLY
+keyAlias=murugan-upload
+keyPassword=REPLACE_LOCALLY

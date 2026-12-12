@@ -1,0 +1,6 @@
+import { chromium } from '@playwright/test';
+const browser=await chromium.launch({channel:'chrome',headless:true});
+const p=await browser.newPage({viewport:{width:390,height:844}});
+await p.goto('http://127.0.0.1:8000/login');await p.locator('[name=email]').fill('qa-admin@example.test');await p.locator('[name=password]').fill('Local-QA-2026!');await Promise.all([p.waitForURL('**/leads'),p.locator('button[type=submit]').click()]);
+console.log(JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('html,body,.app-wrapper,.app-main,.app-content,.crm-content,.panel,.table-wrap,table,.app-sidebar,.global-search,.app-header')].map(e=>({tag:e.tagName,cls:e.className,rect:Math.round(e.getBoundingClientRect().width),right:Math.round(e.getBoundingClientRect().right),scroll:e.scrollWidth,client:e.clientWidth,overflow:getComputedStyle(e).overflow,position:getComputedStyle(e).position,display:getComputedStyle(e).display}))),null,2));
+console.log(JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+2).map(e=>({tag:e.tagName,cls:e.className,right:Math.round(e.getBoundingClientRect().right),visibility:getComputedStyle(e).visibility,position:getComputedStyle(e).position})).slice(-18)),null,2));await browser.close();

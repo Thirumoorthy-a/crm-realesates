@@ -1,0 +1,26 @@
+# cPanel fallback only: prefer setting the domain document root to Laravel's public directory.
+# Place this file beside artisan, app/, and public/. Keep public/.htaccess as well.
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Never expose hidden configuration, repositories, backups, or database exports.
+    RewriteRule (^|/)\.(?!well-known(?:/|$)) - [F,L,NC]
+    RewriteRule \.(?:sql|sqlite|sqlite3|bak|backup|log|zip|tar|gz|ini)$ - [F,L,NC]
+    RewriteRule ^(?:artisan|composer\.(?:json|lock)|package(?:-lock)?\.json|phpunit\.xml|vite\.config\.js|README\.md|DEVELOPMENT_PROGRESS\.md)$ - [F,L,NC]
+
+    # Do not repeatedly prefix internal requests to the real public directory.
+    RewriteRule ^public(?:/|$) - [L]
+
+    # Route EVERYTHING through public, including requests matching private project files.
+    # Do not add a !-f / !-d bypass here: the project root contains private files.
+    # Public /vendor/adminlte assets remain available through public/vendor/adminlte.
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Without rewriting this layout must not expose the project root.
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>

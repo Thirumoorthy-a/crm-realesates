@@ -1,0 +1,6 @@
+@can('update', $lead)
+<section class="panel" data-call-panel data-start-url="{{ route('leads.calls', $lead->id) }}" data-phone="tel:{{ preg_replace('/[^+0-9]/', '', $lead->phone) }}"><h2>Tracked call</h2><p>A dial request is recorded when you press Call. Confirm the connection and talk duration after the call.</p><button type="button" data-dial>Call customer</button><p role="status"></p>
+<form hidden method="post" class="lead-form">@csrf @method('PATCH')<label>Actual call result<select name="result"><option value="NO_ANSWER">No answer</option><option value="CONNECTED">Connected</option><option value="BUSY">Busy</option><option value="CANCELLED">Cancelled / did not call</option><option value="WRONG_NUMBER">Wrong number</option></select></label><label>Talk duration (seconds, connected calls only)<input name="duration_seconds" type="number" min="0" max="86400" value="0" required></label><label class="wide">Call notes<textarea name="remarks" required maxlength="5000"></textarea></label><div><button>Save call result</button></div></form>
+<p><a href="{{ route('reports.calls') }}">Employee call reports</a></p></section>
+<script src="{{ asset('crm-calls.js') }}?v={{ filemtime(public_path('crm-calls.js')) }}" defer></script>
+@endcan

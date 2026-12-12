@@ -1,0 +1,70 @@
+ASSIGNMENT PAGE UPDATE - 8 December 2026
+The WhatsApp page is an administrator-only assignment/setup page. Staff visiting
+/whatsapp are redirected to /leads. Linked messages are not listed separately.
+All WhatsApp leads remain in the normal Leads screen and mobile Leads screen.
+Use Save default employee to select your new employee for unmatched ads.
+Individual ad rules override the default; update old rules pointing to inactive
+staff. Employee must be active, available and assigned to an active team.
+Credentials, callback URL, account IDs, capture dates and ad rules are preserved
+when saving the default employee. Existing lead owners do not change.
+Unlinked message recovery is collapsed by default, only for administrator repair.
+After the earlier cleanup, recover only the ad enquiries you want to restore;
+set the correct routing first, then use Create / link lead. No bulk restore occurs.
+
+WHATSAPP LEADS UPDATE - 4 December 2026
+
+PER-AD EMPLOYEE ASSIGNMENT
+Open Integrations > WhatsApp connection > Assign ads to employees.
+Enter the exact numeric Ad ID / incoming referral Source ID, a label such as
+Kuberan Nagar or Green City, and the employee. Save one rule for each ad.
+Use several rules for several ads even when they belong to the same project.
+Enter the same ID again to update its rule. Remove assignment asks confirmation
+and never deletes a lead. Rules are scoped to the WhatsApp connection.
+Unmatched AD source IDs use the default executive. Direct messages are ignored.
+Existing customers retain their current lead owner; rules apply to NEW leads.
+Rule labels appear in the lead's Campaign field. No text-based project guessing
+is used. Missing ad attribution cannot be used to choose an ad-specific employee.
+
+Upload whatsapp-leads-update.zip into:
+/home/muruganlanddev/crm.muruganlanddevelopers.com
+Extract there and overwrite the matching files. Do not extract into public/.
+
+No SQL import, APK replacement, new connection, or token change is needed.
+Keep your existing .env, APP_KEY and connection #5 unchanged.
+
+Without terminal access:
+1. In File Manager, remove only generated .php view files inside storage/framework/views.
+   Keep the folder and .gitignore. Laravel regenerates compiled views.
+2. If bootstrap/cache/routes-v7.php exists, remove that generated route-cache file.
+3. Wait for the existing queue cron to start its next worker, then refresh.
+
+Only messages with Meta referral.source_type = ad create a normal
+WhatsApp-source lead assigned to the connection's default executive. The employee
+sees it in the existing mobile Leads screen. New lead assignment queues the normal
+CRM notification/push. Registered device, notification permission, Firebase and a
+working queue worker are still required; volume and Do Not Disturb control sound.
+STOP/UNSUBSCRIBE messages do not create new leads. Direct messages, shared-post referrals, and follow-on messages without an ad
+referral are ignored. Repeated ad enquiries link to the existing lead. No old chat history is imported.
+
+Administrators can open Administration > WhatsApp lead connection in the sidebar
+for ad assignment, setup and delivery diagnostics. Employees use Leads.
+
+For the message already showing "No lead created":
+Open /whatsapp through the Integrations link, then click Create / link lead next
+to that message once. It uses the existing event, preserves referral details and
+notifies the assigned executive when creating a new lead. If the event was purged,
+send a fresh message instead. Existing leads and conversations are not deleted.
+
+Validation: automated backend tests cover ad enquiry -> assigned lead ->
+mobile API visibility -> queued push; duplicate prevention; conversion of an old
+unlinked ad message; and permission checks. Live phone delivery/sound
+must be confirmed after upload.
+Full backend suite: 105 tests, 777 assertions passed locally, including rule
+creation/update/removal, scoped employee routing, push recipient, credential
+preservation and unchanged ownership for repeat customers.
+
+ADS-ONLY CORRECTION: This ZIP replaces the earlier all-inbound behavior.
+No direct-message events, lead records, inbox messages, or pushes are created
+for future non-ad messages. Older direct-message records are left unchanged.
+A shared post with source_type=post does not qualify, even if it has a Source ID.
+No existing customer data is deleted.

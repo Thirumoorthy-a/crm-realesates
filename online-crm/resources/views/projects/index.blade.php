@@ -1,0 +1,7 @@
+@extends('layouts.app')
+@section('title', 'Projects')
+@section('content')
+<div class="page-heading"><div><p class="eyebrow">Property portfolio</p><h1>Projects</h1><p class="muted">Manage developments and project-to-team assignments.</p></div></div>
+<section class="panel"><form class="filters" method="get"><input name="q" placeholder="Search projects" aria-label="Search projects" value="{{ request('q') }}"><button>Search</button></form><div class="table-wrap"><table><thead><tr><th>Code</th><th>Project</th><th>Location</th><th>Branch / teams</th><th>Price / sqft</th><th>Status</th><th>Action</th></tr></thead><tbody>@forelse($projects as $project)<tr><td>{{ $project->code }}</td><td>{{ $project->name }}<br><span class="muted">{{ $project->type }}</span></td><td>{{ $project->location }} {{ $project->city }}</td><td>{{ $project->branch?->name }}<br>{{ $project->teams->pluck('name')->join(', ') }}</td><td>{{ $project->price_per_sqft !== null ? 'INR '.$project->price_per_sqft : '—' }}</td><td><span class="status-badge">{{ $project->is_active ? 'Active' : 'Inactive' }}</span></td><td>@can('manage-company')<a href="{{ route('projects.edit', $project) }}">Edit</a>@endcan</td></tr>@empty<tr><td colspan="7" class="empty">No projects in your scope.</td></tr>@endforelse</tbody></table></div>{{ $projects->links() }}</section>
+@can('manage-company')<section class="panel"><h2>Add project</h2><form method="post" action="{{ route('projects.store') }}">@include('projects.form', ['project' => null])</form></section>@endcan
+@endsection

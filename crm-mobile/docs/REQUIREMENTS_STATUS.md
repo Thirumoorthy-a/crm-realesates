@@ -1,0 +1,9 @@
+# Requirement coverage
+
+Implemented: Material 3 branding/light-dark themes; original padded logo; saved English/Tamil choice and common UI translations; secure login/logout; native forgot-password request; dashboard and drill-downs; lead search/date/source/project/status/temperature filters; lead creation/editing; repeat enquiry Page/form/date history; contact details; dialler/WhatsApp; manual post-call outcomes; activity timeline; follow-up and visit management; calendar; customer/project directories and project detail; pipeline/reports; team workload and assignment; monthly booking targets; profile; notifications and admin broadcasts; optional device unlock; private six-hour cache; ordered offline notes/follow-up transitions; idempotency and revision conflicts; safe migrations; OpenAPI and build/deployment docs.
+
+Architecture uses the requested packages. Feature presentation screens have been separated, with compatibility exports. New repository/domain layers and Riverpod providers are in place; existing screen controllers still use the injected shared API gateway directly in several flows. This is an incremental architecture, not a claim that every screen has been rewritten into a pure domain-only architecture.
+
+Tamil covers common application text and navigation. Customer-entered text, canonical source/stage identifiers and server validation messages retain their existing values. Full linguistic review and any remaining long explanatory text translations should be completed with Tamil-speaking staff before distribution.
+
+Outstanding external setup/verification: production Android signing key; cPanel upload and SQL import; server Firebase service account and password-reset mail configuration; physical Android notification/biometric/battery tests; iOS Firebase app/APNs/Apple signing/Mac build; app-store listings and privacy declarations. None of those are claimed complete by a successful local debug APK build.

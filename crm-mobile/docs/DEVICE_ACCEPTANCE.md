@@ -1,0 +1,24 @@
+﻿# Acceptance checklist
+
+- [ ] Mobile server SQL imported and API returns JSON (no live deployment performed here).
+- [ ] Employee login, expired/disabled account handling on real server.
+- [ ] Own/team/admin lead scopes verified using real employee accounts.
+- [ ] Hot/Warm/Cold filter, project/source/date filters, customer/project directories and team assignment.
+- [ ] Monthly target and confirmed booking drill-down agree with the employee's records.
+- [ ] English/Tamil text, font fallback, large-text settings and light/dark mode checked on small and tablet screens.
+- [ ] Queue one call note and one follow-up change in airplane mode, reconnect and verify exactly one operation each.
+- [ ] Change the same follow-up on the website before reconnecting: conflict remains blocked until reviewed/discarded.
+- [ ] Optional device authentication succeeds and cancelling leaves the app locked; no previous screen is exposed.
+- [ ] Today metrics agree with CRM; sales means confirmed bookings.
+- [ ] Phone dialler opens with intended customer number.
+- [ ] Status updates, lost reason, call notes, repeat enquiry history.
+- [ ] Schedule, reschedule, complete/cancel follow-up and visit.
+- [ ] Device time/CRM time agree; test near timezone/day boundary.
+- [ ] Notification disabled prompt: Enable or Continue.
+- [ ] Android exact alarm permission and sound test.
+- [ ] Reminder while app foreground, background, screen locked, and after reboot.
+- [ ] OK and Cancel reminder; offline acknowledgement sync.
+- [ ] Foreground and background new-lead pushes with Firebase-configured build.
+- [ ] Admin announcement received on two users' phones.
+- [ ] Logout/user-switch clears alerts and doesn't expose previous user's notifications.
+- [ ] iPhone signing and device tests deferred until requested/account available.

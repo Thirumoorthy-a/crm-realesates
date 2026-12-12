@@ -1,0 +1,11 @@
+@extends('layouts.app')
+@section('title', 'Employees')
+@section('content')
+<div class="page-heading"><div><p class="eyebrow">People & access</p><h1>Team members</h1><p class="muted">Company &rarr; Teams &rarr; Team members. Manage access and availability here.</p></div></div>
+<p><a href="{{ route('teams.index') }}">View company tree &rarr;</a></p><section class="panel"><h2>Add employee</h2><form method="post" action="{{ route('employees.store') }}">@include('company.employee-form', ['employee' => null])</form></section>
+<section class="panel"><h2>Employee directory</h2>
+@if(request()->filled('employee_id'))<p><a href="{{ route('employees.index') }}">Show all employees</a></p>@endif
+<div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Team</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+@forelse($employees as $employee)<tr><td>{{ $employee->name }}</td><td>{{ $employee->email }}</td><td>{{ $employee->team?->name ?? 'No team' }}</td><td>{{ config('roles.'.$employee->role,'Team member') }}</td><td><span class="status-badge">{{ $employee->is_active ? 'Active' : 'Disabled' }}</span></td><td><a href="#employee-{{ $employee->id }}" onclick="document.getElementById('employee-{{ $employee->id }}').open=true">Edit</a> @if($employee->id !== auth()->id() && ($employee->role !== 'super_admin' || auth()->user()->role === 'super_admin')) &middot; <a style="color:#dc2626" href="{{ route('employees.delete',$employee) }}">Delete</a>@endif</td></tr>@empty<tr><td colspan="6">No employees found.</td></tr>@endforelse
+</tbody></table></div><h3>Employee details</h3>@foreach($employees as $employee)<details class="record-details" id="employee-{{ $employee->id }}" @if(request("employee_id") == $employee->id) open @endif><summary>{{ $employee->name }} · {{ config('roles.'.$employee->role, 'Legacy sales member') }} <span class="status-badge">{{ $employee->is_active ? 'Active' : 'Inactive' }}</span></summary>@if($employee->id !== auth()->id())<form method="post" action="{{ route('employees.update', $employee) }}">@method('put')@include('company.employee-form')</form>@else<p class="muted">Your own access cannot be changed here.</p>@endif</details>@endforeach{{ $employees->links() }}</section>
+@endsection
