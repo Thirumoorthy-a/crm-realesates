@@ -9,6 +9,8 @@ Real estate sales management website and employee Android/iOS application.
 
 See each project's README and `docs/` directory for setup and deployment instructions. PHP and Flutter dependencies must be installed locally from the included lock files.
 
+The website's public AdminLTE CSS/JavaScript (with its license) and Vite production assets/manifest are included under `online-crm/public/`. Rebuild frontend assets with `npm ci` and `npm run build` in `online-crm/` after changing frontend source, and commit the resulting `public/build/` files. Composer dependencies and `node_modules/` remain excluded.
+
 ## Configuration
 
 Copy the supplied environment/configuration examples and provide your own database, Firebase and integration configuration privately. Generate a Laravel application key for a new installation; preserve the existing key when moving an existing encrypted database.

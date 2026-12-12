@@ -37,3 +37,7 @@
 !/online-crm/storage/**/.gitignore
 /online-crm/bootstrap/cache/*
 !/online-crm/bootstrap/cache/.gitignore
+!/online-crm/public/vendor/
+!/online-crm/public/vendor/**
+!/online-crm/public/build/
+!/online-crm/public/build/**

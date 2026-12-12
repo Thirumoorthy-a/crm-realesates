@@ -1,6 +1,6 @@
 /.phpunit.cache
 /node_modules
-/public/build
+# Keep compiled frontend assets for deployments without a Node build step.
 /public/hot
 /public/storage
 /storage/*.key
