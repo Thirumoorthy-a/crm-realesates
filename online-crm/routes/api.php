@@ -12,6 +12,13 @@ Route::prefix('mobile/v1')->group(function () {
     Route::post('login', [AuthController::class, 'login'])->middleware('throttle:5,1');
     Route::post('forgot-password', [WorkspaceController::class, 'forgot'])->middleware('throttle:3,1');
     Route::middleware([AuthenticateMobile::class, 'throttle:120,1', MobileIdempotency::class])->group(function () {
+        Route::get('admin/directory', [\App\Http\Controllers\Mobile\AdminController::class, 'directory']);
+        Route::post('admin/employees', [\App\Http\Controllers\Mobile\AdminController::class, 'createEmployee']);
+        Route::patch('admin/employees/{employee}', [\App\Http\Controllers\Mobile\AdminController::class, 'updateEmployee']);
+        Route::delete('admin/employees/{employee}', [\App\Http\Controllers\Mobile\AdminController::class, 'deleteEmployee']);
+        Route::post('admin/teams', [\App\Http\Controllers\Mobile\AdminController::class, 'createTeam']);
+        Route::patch('admin/teams/{team}', [\App\Http\Controllers\Mobile\AdminController::class, 'updateTeam']);
+        Route::get('admin/integrations', [\App\Http\Controllers\Mobile\AdminController::class, 'integrations']);
         Route::patch('profile', [WorkspaceController::class, 'profile']);
         Route::get('call-reports', [\App\Http\Controllers\CallReportController::class, 'report']);
         Route::post('leads/{id}/calls', [\App\Http\Controllers\CallReportController::class, 'start']);

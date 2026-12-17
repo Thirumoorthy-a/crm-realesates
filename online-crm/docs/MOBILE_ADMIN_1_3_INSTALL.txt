@@ -1,0 +1,50 @@
+MURUGAN CRM 1.3.0 (6009) - ADMIN MOBILE WORKSPACE - 17 December 2026
+
+ADMIN APP
+Sign in with your existing Admin or Super Admin CRM account.
+Open More > Administration.
+Manage employee accounts, passwords, role, team, branch, manager branch access,
+availability and assignment capacity. Disable accounts or delete unused accounts
+with confirmation. Employees linked to CRM records cannot be deleted.
+Create teams; rename teams, choose leaders and activate/deactivate teams.
+Open all permitted leads, use the existing lead assignment action, view employee
+call reports and use Notifications to send announcements to active employees.
+View connection status and the latest 50 integration delivery events. Manage
+integration credentials and connection setup on the website.
+
+SECURITY
+Admin routes require an active administrator and the existing operation-specific
+permissions. Regular employees cannot access these APIs. Admins cannot promote
+accounts to Super Admin; only Super Admins can do that. Self deletion and editing
+your own role via the employee editor are blocked. Use My profile for personal
+changes. Passwords, integration credentials, event payloads and raw server errors
+are excluded from directory/health responses.
+Employee/team administration requires an internet connection; writes are not
+queued for later offline replay.
+
+SERVER INSTALL - CPANEL
+1. Back up files and database.
+2. Extract murugan-crm-admin-1.3.0-server.zip beside artisan in your CRM application
+   folder, replacing included files. Do not extract into public/.
+3. Preserve .env, APP_KEY, uploaded documents and private Firebase credentials.
+4. Clear generated .php views from storage/framework/views. Keep the directory
+   and .gitignore. Remove bootstrap/cache/config.php and generated routes-*.php
+   if present; keep packages.php and services.php.
+5. Keep existing queue/cron jobs running. This admin update needs no new SQL.
+   If call reports were never installed, import docs/CALL_REPORTS_SETUP.sql once.
+   Do not execute lead reset/cleanup scripts as part of this update.
+6. Install server first, then upload the new signed AAB to Play Console.
+
+ANDROID
+Application ID: com.maac.muruganlanddevelopers
+Version: 1.3.0, version code 6009
+Existing release signing key is used. Do not uninstall the existing app.
+Android is the current delivery. iOS source is included; iOS signing and physical
+device verification are pending.
+
+VERIFICATION
+Backend full SQLite suite: 124 tests, 985 assertions passed.
+Admin Flutter tests cover role restrictions, retained employee form data on
+failure, employee update payload, team creation and cancelled employee deletion.
+Testing uses synthetic local records; no production records or live push
+broadcasts were created in this work.

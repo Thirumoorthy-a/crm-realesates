@@ -28,7 +28,7 @@ class TeamController extends Controller
         ]);
     }
 
-    public function storeTeam(Request $request): RedirectResponse
+    public function storeTeam(Request $request): RedirectResponse|\Illuminate\Http\JsonResponse
     {
         Gate::authorize('manage-team');
         $validated = $request->validate([
@@ -40,10 +40,10 @@ class TeamController extends Controller
         }
         Team::create($validated);
 
-        return back()->with('notice', 'Team created.');
+        return $request->is('api/*') ? response()->json(['saved' => true], 201) : back()->with('notice', 'Team created.');
     }
 
-    public function updateTeam(Request $request, Team $team, AuditService $audit): RedirectResponse
+    public function updateTeam(Request $request, Team $team, AuditService $audit): RedirectResponse|\Illuminate\Http\JsonResponse
     {
         Gate::authorize('manage-team');
         Team::visibleTo($request->user())->findOrFail($team->id);
@@ -62,7 +62,7 @@ class TeamController extends Controller
             $audit->record('team.updated', $team, ['before' => $before, 'after' => $data]);
         });
 
-        return back()->with('notice', 'Team updated.');
+        return $request->is('api/*') ? response()->json(['saved' => true]) : back()->with('notice', 'Team updated.');
     }
 
     public function storeMember(Request $request): RedirectResponse

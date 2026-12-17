@@ -51,7 +51,7 @@ class EmployeeController extends Controller
             throw \Illuminate\Validation\ValidationException::withMessages(['employee' => 'This employee has CRM history and cannot be deleted. Disable their account instead.']);
         }
 
-        return redirect()->route('employees.index')->with('notice', 'Employee deleted.');
+        return $request->is('api/*') ? response()->json(['saved' => true]) : redirect()->route('employees.index')->with('notice', 'Employee deleted.');
     }
 
     public function index()
@@ -76,7 +76,7 @@ class EmployeeController extends Controller
             $audit->record('employee.created', $user, $user->only(['name', 'email', 'role', 'branch_id', 'team_id']));
         });
 
-        return back()->with('notice', 'Employee created. Share their initial password securely.');
+        return $request->is('api/*') ? response()->json(['saved' => true], 201) : back()->with('notice', 'Employee created. Share their initial password securely.');
     }
 
     public function update(Request $request, User $employee, AuditService $audit)
@@ -108,7 +108,7 @@ class EmployeeController extends Controller
             $audit->record('employee.updated', $employee, ['before' => $before, 'after' => array_diff_key($data, ['password' => true]), 'password_changed' => isset($data['password'])]);
         });
 
-        return back()->with('notice', 'Employee updated.');
+        return $request->is('api/*') ? response()->json(['saved' => true]) : back()->with('notice', 'Employee updated.');
     }
 
     private function rules(?User $user = null): array

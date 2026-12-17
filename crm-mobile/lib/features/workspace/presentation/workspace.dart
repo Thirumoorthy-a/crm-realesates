@@ -1,4 +1,5 @@
 import 'call_reports.dart';
+import 'admin.dart';
 import '../../../core/language.dart';
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -19,6 +20,12 @@ class MoreScreen extends StatelessWidget {
     padding: const EdgeInsets.all(20),
     children: [
       for (final item in [
+        if (isCrmAdmin(api))
+          (
+            'Administration',
+            Icons.admin_panel_settings_outlined,
+            AdminScreen(api: api),
+          ),
         ('Offline changes', Icons.sync, SyncScreen(api: api)),
         if (api.profile?['can_assign'] == true)
           (
