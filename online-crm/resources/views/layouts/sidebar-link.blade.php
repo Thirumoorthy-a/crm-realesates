@@ -1,0 +1,1 @@
+<li class="nav-item"><a href="{{ route($route) }}" title="{{ $label }}" class="nav-link {{ request()->routeIs($route) ? 'active' : '' }}" @if(request()->routeIs($route)) aria-current="page" @endif><span class="nav-icon" aria-hidden="true" data-lucide="{{ $icon }}"></span><p>{{ $label }}</p></a></li>

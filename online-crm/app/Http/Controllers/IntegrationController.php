@@ -9,6 +9,7 @@ use App\Models\IntegrationAccount;
 use App\Models\IntegrationEvent;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -35,7 +36,19 @@ class IntegrationController extends Controller
         Gate::authorize('manage-company');
         IntegrationEvent::trimInbox();
 
-        return view('company.integrations', ['accounts' => IntegrationAccount::orderBy('name')->get(), 'executives' => User::whereIn('role', ['member', 'sales_executive', 'team_leader', 'sales_manager'])->where('is_active', true)->whereHas('team', fn ($query) => $query->where('is_active', true))->get(), 'events' => IntegrationEvent::inbox()->orderByDesc('id')->paginate(25)]);
+        $accounts = IntegrationAccount::orderBy('name')->get();
+        $mailboxes = [];
+        $unreadableCredentials = [];
+        foreach ($accounts as $account) {
+            try {
+                $credentials = $account->credentials;
+                if ($account->provider === 'email') $mailboxes[$account->id] = $credentials['username'] ?? null;
+            } catch (DecryptException $exception) {
+                $unreadableCredentials[$account->id] = true;
+            }
+        }
+
+        return view('company.integrations', ['accounts' => $accounts, 'mailboxes' => $mailboxes, 'unreadableCredentials' => $unreadableCredentials, 'executives' => User::whereIn('role', ['member', 'sales_executive', 'team_leader', 'sales_manager'])->where('is_active', true)->whereHas('team', fn ($query) => $query->where('is_active', true))->get(), 'events' => IntegrationEvent::inbox()->orderByDesc('id')->paginate(25)]);
     }
 
     public function retry(IntegrationEvent $event)

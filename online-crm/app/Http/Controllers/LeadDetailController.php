@@ -13,6 +13,7 @@ use App\Services\DistributionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 class LeadDetailController extends Controller
@@ -23,6 +24,12 @@ class LeadDetailController extends Controller
 
         return view('leads.show', [
             'lead' => $lead->load(['assignee', 'team']),
+            'callHistoryAvailable' => Schema::hasTable('agent_calls'),
+            'callHistory' => Schema::hasTable('agent_calls')
+                ? DB::table('agent_calls')->leftJoin('users', 'users.id', '=', 'agent_calls.user_id')
+                    ->where('agent_calls.lead_id', $lead->id)->orderByDesc('agent_calls.started_at')->orderByDesc('agent_calls.id')
+                    ->limit(10)->get(['agent_calls.started_at', 'agent_calls.dial_status', 'agent_calls.result', 'agent_calls.duration_seconds', 'agent_calls.completed_at', 'users.name as employee_name'])
+                : collect(),
             'customer' => Customer::find($lead->customer_id),
             'enquiries' => DB::table('lead_enquiries')->where('lead_id', $lead->id)->orderByDesc('created_at')->orderByDesc('id')->paginate(10, ['*'], 'enquiries_page'),
             'activities' => DB::table('lead_activities')->leftJoin('users', 'users.id', '=', 'lead_activities.user_id')->where('lead_activities.lead_id', $lead->id)->orderByDesc('lead_activities.id')->paginate(20, ['lead_activities.*', 'users.name as recorded_by'], 'activities_page'),

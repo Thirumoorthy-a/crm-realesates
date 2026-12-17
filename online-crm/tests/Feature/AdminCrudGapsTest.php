@@ -49,4 +49,17 @@ class AdminCrudGapsTest extends TestCase
         $this->assertStringNotContainsString('mailbox-app-password', (string) \DB::table('integration_accounts')->where('provider', 'email')->value('credentials'));
         $this->get('/integrations')->assertOk()->assertDontSee('mailbox-app-password');
     }
+
+    public function test_integrations_page_reports_credentials_encrypted_with_a_different_key_without_changing_them(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $account = IntegrationAccount::create(['name' => 'Imported mailbox', 'provider' => 'email', 'credentials' => ['username' => 'original@example.test'], 'settings' => []]);
+        $foreignCipher = (new \Illuminate\Encryption\Encrypter(random_bytes(32), 'AES-256-CBC'))->encryptString(json_encode(['username' => 'original@example.test']));
+        \DB::table('integration_accounts')->where('id', $account->id)->update(['credentials' => $foreignCipher]);
+
+        $this->actingAs($admin)->get('/integrations')->assertOk()
+            ->assertSee('Saved credentials cannot be read')
+            ->assertDontSee('original@example.test');
+        $this->assertSame($foreignCipher, \DB::table('integration_accounts')->where('id', $account->id)->value('credentials'));
+    }
 }

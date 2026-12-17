@@ -106,6 +106,22 @@ class LeadWorkflowTest extends TestCase
         $this->assertDatabaseHas('leads', ['id' => $otherLead->id, 'status' => 'New']);
     }
 
+    public function test_lead_filters_keep_scope_and_status_errors_are_returned_for_inline_editing(): void
+    {
+        $member = User::factory()->create(['role' => 'member']);
+        $other = User::factory()->create(['role' => 'member']);
+        $own = $this->makeLead($member, 'Visible enquiry', '9000000001');
+        $this->makeLead($other, 'Private enquiry', '9000000002');
+
+        $this->actingAs($member)->get(route('leads.index', ['from' => today()->toDateString(), 'per_page' => 10]))
+            ->assertOk()->assertSee('Visible enquiry')->assertDontSee('Private enquiry');
+        $this->get(route('leads.index', ['from' => today()->addDay()->toDateString()]))
+            ->assertOk()->assertDontSee('Visible enquiry');
+        $this->patchJson(route('leads.status', $own), ['status' => 'Lost'])
+            ->assertUnprocessable()->assertJsonValidationErrors('status');
+        $this->assertSame('New', $own->fresh()->status);
+    }
+
     private function makeLead(User $assignee, string $name, string $phone): Lead
     {
         return Lead::create([

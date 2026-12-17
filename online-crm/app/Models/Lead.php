@@ -70,7 +70,12 @@ class Lead extends Model
             return $query->where('leads.created_by', $user->id);
         }
         if ($user->role === 'sales_manager') {
-            return $query->whereHas('team', fn (Builder $teams) => $teams->whereIn('branch_id', $user->branchIds()));
+            $branchIds = $user->branchIds();
+
+            return $query->where(function (Builder $leads) use ($user, $branchIds): void {
+                $leads->where('leads.assigned_user_id', $user->id)
+                    ->orWhereHas('team', fn (Builder $teams) => $teams->whereIn('branch_id', $branchIds));
+            });
         }
         if ($user->role === 'team_leader' && $user->team_id) {
             return $query->where('leads.team_id', $user->team_id);

@@ -5,7 +5,7 @@
 <div class="work-banner"><div><strong>Your next conversation could be your next sale.</strong><p>Work through today's enquiries, follow-ups and site visits in one place.</p></div><a href="{{ route('reports.calls') }}">View employee call activity &rarr;</a></div>
 <section class="metric-grid dashboard-metrics" aria-label="Lead overview">
 @foreach (['Total leads' => $total, 'Leads today' => $today, 'Follow-ups today' => $dueToday, 'Site visits today' => $visitsToday, 'Bookings today' => $bookingsToday, 'Conversion rate' => ($total ? round($won / $total * 100, 1) : 0).'%'] as $label => $value)
-<article class="metric-card"><span>{{ $label }}</span><strong>{{ $value }}</strong></article>
+<article class="metric-card"><div class="metric-card-heading"><span>{{ $label }}</span><span class="dashboard-metric-icon" aria-hidden="true">{{ ['◈', '↗', '✓', '⌖', '▣', '%'][$loop->index] }}</span></div><strong>{{ $value }}</strong></article>
 @endforeach
 </section>
 <nav class="workspace-actions" aria-label="Quick actions">

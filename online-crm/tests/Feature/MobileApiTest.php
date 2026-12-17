@@ -72,6 +72,20 @@ class MobileApiTest extends TestCase
         $this->getJson('/api/mobile/v1/me')->assertUnauthorized();
     }
 
+    public function test_sales_manager_can_access_directly_assigned_leads_without_branch_access(): void
+    {
+        $team = Team::create(['name' => 'Manager team']);
+        $manager = User::factory()->create(['role' => 'sales_manager', 'team_id' => $team->id, 'branch_id' => null]);
+        $other = User::factory()->create(['team_id' => $team->id]);
+        $own = $this->lead($manager, 'Direct assignment');
+        $private = Lead::create(['name' => 'Another assignment', 'phone' => '9876501235', 'source' => 'Website', 'inquiry' => '', 'campaign' => '', 'email' => '', 'assigned_user_id' => $other->id, 'team_id' => $team->id]);
+        $token = $this->token($manager);
+
+        $this->withToken($token)->getJson('/api/mobile/v1/leads')->assertOk()->assertSee('Direct assignment')->assertDontSee('Another assignment');
+        $this->getJson('/api/mobile/v1/leads/'.$own->id)->assertOk()->assertJsonPath('id', $own->id);
+        $this->getJson('/api/mobile/v1/leads/'.$private->id)->assertNotFound();
+    }
+
     public function test_reminders_reschedule_ack_and_task_completion_are_separate(): void
     {
         Queue::fake();

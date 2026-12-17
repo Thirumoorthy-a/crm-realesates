@@ -191,6 +191,23 @@ class WhatsappTest extends TestCase
         $this->withToken($plain)->getJson('/api/mobile/v1/leads')->assertOk()->assertSee('Ad customer')->assertSee('WhatsApp');
     }
 
+    public function test_whatsapp_lead_is_visible_to_assigned_sales_manager_without_branch(): void
+    {
+        Queue::fake([ProcessWhatsappEvent::class, SendMobilePush::class]);
+        $account = $this->account();
+        $manager = User::findOrFail($account->assigned_user_id);
+        $manager->update(['role' => 'sales_manager', 'branch_id' => null]);
+        $this->deliver($account, $this->payload('manager-whatsapp'))->assertOk();
+        app(WhatsappIngestionService::class)->process(IntegrationEvent::firstOrFail()->id);
+        $lead = Lead::firstOrFail();
+        Queue::assertPushed(SendMobilePush::class, fn ($job) => $job->userId === $manager->id);
+        $plain = 'manager-whatsapp-token';
+        \App\Models\MobileAccessToken::create(['user_id' => $manager->id, 'token_hash' => hash('sha256', $plain), 'password_stamp' => hash('sha256', $manager->password), 'device_name' => 'Fixture', 'expires_at' => now()->addDay()]);
+
+        $this->withToken($plain)->getJson('/api/mobile/v1/leads')->assertOk()->assertSee('Ad customer');
+        $this->getJson('/api/mobile/v1/leads/'.$lead->id)->assertOk()->assertJsonPath('id', $lead->id);
+    }
+
     public function test_admin_can_convert_previously_unlinked_ad_message_once(): void
     {
         $account = $this->account();

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreLeadRequest;
 use App\Models\Lead;
+use App\Models\FollowupTask;
 use App\Models\Project;
 use App\Models\Team;
 use App\Models\User;
@@ -30,6 +31,10 @@ class LeadController extends Controller
             'status' => ['nullable', 'string', 'in:'.implode(',', config('crm.statuses'))],
             'team_id' => ['nullable', 'integer', 'exists:teams,id'],
             'assignee_id' => ['nullable', 'integer', 'exists:users,id'],
+            'project_id' => ['nullable', 'integer'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'per_page' => ['nullable', 'integer', Rule::in([10, 25, 50, 100])],
         ]);
 
         $query = Lead::query()
@@ -62,10 +67,17 @@ class LeadController extends Controller
             }
         }
 
-        $leads = $query->paginate(25)->withQueryString();
+        if (! empty($filters['project_id'])) {
+            $query->where('project_id', $filters['project_id']);
+        }
+        if (! empty($filters['from'])) $query->whereDate('created_at', '>=', $filters['from']);
+        if (! empty($filters['to'])) $query->whereDate('created_at', '<=', $filters['to']);
+
+        $leads = $query->paginate($filters['per_page'] ?? 25)->withQueryString();
         $counts = Lead::visibleTo($user)
             ->selectRaw('COUNT(*) as total')
             ->selectRaw("SUM(status = 'New') as new_count")
+            ->selectRaw("SUM(status = 'Won') as converted_count")
             ->first();
 
         return view('leads.index', [
@@ -74,6 +86,7 @@ class LeadController extends Controller
             'sources' => config('crm.sources'),
             'statuses' => config('crm.statuses'),
             'counts' => $counts,
+            'pendingFollowups' => FollowupTask::visibleTo($user)->where('status', 'PENDING')->count(),
             'projects' => Project::visibleTo($user)->where('is_active', true)->get(),
             'teams' => $user->isAdmin() ? Team::where('is_active', true)->orderBy('name')->get() : collect(),
             'members' => ($user->isAdmin() || $user->role === 'receptionist')

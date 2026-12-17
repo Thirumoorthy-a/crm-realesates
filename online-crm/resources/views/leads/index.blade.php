@@ -2,20 +2,19 @@
 
 @section('title', 'Leads')
 @section('content')
-<style>
-.crm-lead-table{min-width:1200px}.crm-lead-table td{vertical-align:top;overflow-wrap:anywhere}.crm-lead-table td:nth-child(1){min-width:150px}.crm-lead-table td:nth-child(2){min-width:160px;max-width:200px}.crm-lead-table td:nth-child(8){min-width:110px}.crm-lead-table td:nth-child(8) select{min-width:100px}.crm-lead-table td:nth-child(9){min-width:110px}
-</style>
-<div class="page-heading">
-    <div>
-        <p class="eyebrow">{{ auth()->user()->isAdmin() ? 'Company lead inbox' : 'Your assigned leads' }}</p>
-        <h1>Leads</h1>@can('assign-leads')<a href="{{ route('leads.bulk') }}">Bulk assignment &rarr;</a>@endcan
-        <p class="muted">{{ number_format((int) $counts->total) }} total · {{ number_format((int) $counts->new_count) }} new</p>
-    </div>
-    <button type="button" data-open-panel="new-lead">+ Add lead</button>
+<div class="page-heading lead-page-heading">
+    <div><p class="eyebrow">Sales workspace</p><h1>Leads Management</h1><p class="muted">Capture, track and convert your real estate leads.</p>@can('assign-leads')<a href="{{ route('leads.bulk') }}">Bulk assignment &rarr;</a>@endcan</div>
+    <button type="button" data-lead-dialog-open>+ Add a Lead</button>
 </div>
-
-<details class="panel lead-create-panel" id="new-lead" @if($errors->any()) open @endif>
-    <summary>Add a lead</summary>
+<div class="lead-metrics" aria-label="Lead summary">
+    <div class="lead-metric"><span class="metric-icon blue" data-lucide="users"></span><div><span>Total Leads</span><strong>{{ number_format((int) $counts->total) }}</strong></div></div>
+    <div class="lead-metric"><span class="metric-icon green" data-lucide="user-plus"></span><div><span>New Leads</span><strong>{{ number_format((int) $counts->new_count) }}</strong></div></div>
+    <div class="lead-metric"><span class="metric-icon amber" data-lucide="calendar-clock"></span><div><span>Pending Follow-ups</span><strong>{{ number_format($pendingFollowups) }}</strong></div></div>
+    <div class="lead-metric"><span class="metric-icon purple" data-lucide="badge-check"></span><div><span>Converted Leads</span><strong>{{ number_format((int) $counts->converted_count) }}</strong></div></div>
+</div>
+<dialog class="lead-dialog" id="new-lead-dialog" aria-labelledby="new-lead-title">
+<div class="dialog-heading"><h2 id="new-lead-title">Add a lead</h2><button type="button" class="dialog-close" data-lead-dialog-close aria-label="Close">&times;</button></div>
+<div class="lead-create-panel" id="new-lead">
     <form method="post" action="{{ route('leads.store') }}" class="lead-form">
         @csrf
         <label>Name
@@ -57,9 +56,10 @@
         </label>
         <div class="wide"><button type="submit">Save lead</button></div>
     </form>
-</details>
+</div></dialog>
+@if($errors->any())<script>document.addEventListener("DOMContentLoaded", () => document.getElementById("new-lead-dialog").showModal());</script>@endif
 
-<section class="panel">
+<section class="panel lead-list-panel">
     <div class="section-heading">
         <h2>Lead list</h2>
         <form method="get" action="{{ route('leads.index') }}" class="filters">
@@ -82,15 +82,19 @@
                     @foreach ($members as $member)<option value="{{ $member->id }}" @selected((string) ($filters['assignee_id'] ?? '') === (string) $member->id)>{{ $member->name }}</option>@endforeach
                 </select>
             @endif
-            <button type="submit" class="secondary">Search</button>
+            <select name="project_id" aria-label="Filter by project"><option value="">All projects</option>@foreach($projects as $project)<option value="{{ $project->id }}" @selected((string) ($filters['project_id'] ?? '') === (string) $project->id)>{{ $project->name }}</option>@endforeach</select>
+            <input type="date" name="from" value="{{ $filters['from'] ?? '' }}" aria-label="From date"><input type="date" name="to" value="{{ $filters['to'] ?? '' }}" aria-label="To date">
+            <select name="per_page" aria-label="Records per page">@foreach([10,25,50,100] as $size)<option value="{{ $size }}" @selected((int) ($filters['per_page'] ?? 25) === $size)>{{ $size }} per page</option>@endforeach</select>
+            <button type="submit">Apply filters</button><a class="filter-reset" href="{{ route('leads.index') }}">Reset</a>
         </form>
     </div>
     <div class="table-wrap">
         <table class="crm-lead-table">
-            <thead><tr><th>Lead</th><th>Contact</th><th>Source</th><th>Page name</th><th>Instant Form name</th><th>Assigned to</th><th>Campaign / inquiry</th><th>Status</th><th>Added</th></tr></thead>
+            <thead><tr><th>#</th><th>Lead</th><th>Contact</th><th>Source</th><th>Page name</th><th>Instant Form name</th><th>Assigned to</th><th>Campaign / inquiry</th><th>Status</th><th>Added</th><th>Actions</th></tr></thead>
             <tbody>
             @forelse ($leads as $lead)
                 <tr>
+                    <td>{{ $leads->firstItem() + $loop->index }}</td>
                     <td><strong>{{ $lead->name !== '' ? $lead->name : 'Unnamed lead' }}</strong>
                     @if($lead->enquiries_count > 1 || ($lead->customer?->leads_count ?? 0) > 1)
                         <br><span class="status-badge" style="background:#fff7ed;color:#9a3412;border:1px solid #fdba74" title="This customer has multiple enquiries or leads in your accessible records.">&#9888; Repeat customer</span>
@@ -101,31 +105,32 @@
                         </small><br><a href="{{ route('leads.show', $lead) }}#enquiry-history">View all enquiries</a>
                     @endif
                     </td>
-                    <td>{{ $lead->phone }}<br><span class="muted">{{ $lead->email }}</span></td>
-                    <td>{{ $lead->source }}</td>
+                    <td class="lead-contact">{{ $lead->phone }}<br><span class="muted">{{ $lead->email }}</span></td>
+                    <td class="lead-source">{{ $lead->source }}</td>
                     @php($meta = $lead->latestMetaEnquiry?->metadata ?? [])
                     <td>{{ $meta['meta_page_name'] ?? (isset($meta['meta_page_id']) ? 'Page #'.$meta['meta_page_id'] : '—') }}</td>
                     <td>{{ $meta['meta_form_name'] ?? (isset($meta['meta_form_id']) ? 'Form #'.$meta['meta_form_id'] : '—') }}</td>
                     <td>{{ $lead->team?->name ?? 'Unassigned' }}<br><span class="muted">{{ $lead->assignee?->name ?? 'Unassigned' }}</span></td>
                     <td style="min-width:200px;max-width:320px;overflow-wrap:anywhere">{{ \Illuminate\Support\Str::limit($lead->campaign, 100) }}<br><span class="muted">{{ \Illuminate\Support\Str::limit(preg_replace('/\s+/u', ' ', $lead->inquiry ?? ''), 160) }}</span><br><a href="{{ route('leads.show', $lead) }}">View lead &rarr;</a></td>
                     <td>
-                        <form method="post" action="{{ route('leads.status', $lead) }}">
+                        @can('update', $lead)<form method="post" action="{{ route('leads.status', $lead) }}" class="inline-status-form">
                             @csrf @method('PATCH')
                             <label class="sr-only" for="status-{{ $lead->id }}">Status for <a href="{{ route('leads.show', $lead) }}">{{ $lead->name ?: $lead->lead_number }}</a></label>
                             <select id="status-{{ $lead->id }}" name="status">
                                 @foreach ($statuses as $status)<option value="{{ $status }}" @selected($lead->status === $status)>{{ $status }}</option>@endforeach
                             </select>
-                            <button class="secondary small-button" type="submit">Save</button>
-                        </form>
+                            <button class="secondary small-button status-submit" type="submit">Save</button>
+                        </form>@else<span class="status-badge">{{ $lead->status }}</span>@endcan
                     </td>
                     <td>{{ $lead->created_at->format('d M Y, H:i') }}</td>
+                    <td><details class="lead-actions"><summary aria-label="Actions for {{ $lead->name ?: 'lead' }}">&ctdot;</summary><div><a href="{{ route('leads.show', $lead) }}">View lead</a>@if($lead->phone)<a href="tel:{{ $lead->phone }}">Call customer</a>@php($whatsappNumber = preg_replace('/\D+/', '', $lead->phone))@if($whatsappNumber)<a href="https://wa.me/{{ $whatsappNumber }}" target="_blank" rel="noopener noreferrer">Open WhatsApp</a>@endif @endif</div></details></td>
                 </tr>
             @empty
-                <tr><td colspan="9" class="empty">No leads found.</td></tr>
+                <tr><td colspan="11" class="empty">No leads found.</td></tr>
             @endforelse
             </tbody>
         </table>
     </div>
-    {{ $leads->links('pagination::simple-default') }}
+    <div class="lead-pagination"><span>{{ number_format($leads->total()) }} records</span>{{ $leads->links('pagination::simple-default') }}</div>
 </section>
 @endsection

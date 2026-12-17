@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Lead;
+use App\Models\FollowupTask;
+use App\Models\SiteVisit;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -72,8 +74,10 @@ class CallReportController extends Controller
 
             return view('reports.calls-setup');
         }
-        $filters = $request->validate(['from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'], 'employee_id' => ['nullable', 'integer']]);
-        $from = Carbon::parse($filters['from'] ?? today()->toDateString())->startOfDay();
+        $filters = $request->validate(['from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'], 'employee_id' => ['nullable', 'integer'], 'period' => ['nullable', Rule::in(['hourly', 'daily', 'monthly'])]]);
+        $period = $filters['period'] ?? 'hourly';
+        $defaultFrom = $period === 'monthly' ? today()->startOfYear() : ($period === 'daily' ? today()->startOfMonth() : today());
+        $from = Carbon::parse($filters['from'] ?? $defaultFrom->toDateString())->startOfDay();
         $to = Carbon::parse($filters['to'] ?? today()->toDateString())->endOfDay();
         $staff = ($request->user()->isAdmin() || in_array($request->user()->role, ['sales_manager', 'team_leader'], true))
             ? User::assignableTo($request->user())->select('id', 'name')->get()
@@ -89,6 +93,40 @@ class CallReportController extends Controller
         $calls = (clone $q)->leftJoin('leads', 'leads.id', '=', 'agent_calls.lead_id')->leftJoin('users', 'users.id', '=', 'agent_calls.user_id')->select('agent_calls.*', 'users.name as employee_name', 'leads.name as lead_name')->orderByDesc('started_at')->paginate(30);
         $data = ['summary' => $summary, 'employees' => $employees, 'calls' => $calls, 'staff' => $staff, 'from' => $from->toDateString(), 'to' => $to->toDateString(), 'employee_id' => $filters['employee_id'] ?? ''];
 
-        return $request->is('api/*') ? response()->json($data) : view('reports.calls', $data);
+        if ($request->is('api/*')) {
+            return response()->json($data);
+        }
+
+        $staffIds = ! empty($filters['employee_id']) ? [(int) $filters['employee_id']] : $staff->pluck('id')->all();
+        $followups = FollowupTask::visibleTo($request->user())->whereIn('assigned_user_id', $staffIds)->where('status', 'PENDING');
+        $visits = SiteVisit::visibleTo($request->user())->whereIn('assigned_user_id', $staffIds)->where('status', 'SCHEDULED');
+        $followupCounts = (clone $followups)->select('assigned_user_id')
+            ->selectRaw('COUNT(*) as pending')
+            ->selectRaw('SUM(CASE WHEN due_at < ? THEN 1 ELSE 0 END) as overdue', [now()])
+            ->selectRaw('SUM(CASE WHEN due_at >= ? AND due_at <= ? THEN 1 ELSE 0 END) as today', [today(), today()->endOfDay()])
+            ->groupBy('assigned_user_id')->get()->keyBy('assigned_user_id');
+        $visitCounts = (clone $visits)->select('assigned_user_id')
+            ->selectRaw('SUM(CASE WHEN scheduled_at >= ? AND scheduled_at <= ? THEN 1 ELSE 0 END) as today', [today(), today()->endOfDay()])
+            ->selectRaw('SUM(CASE WHEN scheduled_at >= ? THEN 1 ELSE 0 END) as upcoming', [now()])
+            ->groupBy('assigned_user_id')->get()->keyBy('assigned_user_id');
+        $slotLength = match ($period) { 'daily' => 10, 'monthly' => 7, default => 13 };
+        $slotExpression = 'SUBSTR(agent_calls.started_at, 1, '.$slotLength.')';
+        $hourly = (clone $q)->join('users', 'users.id', '=', 'agent_calls.user_id')
+            ->selectRaw('agent_calls.user_id, users.name, '.$slotExpression.' as hour_slot')
+            ->selectRaw("COUNT(CASE WHEN dial_status = 'DIALLED' THEN 1 END) as attempted, COUNT(CASE WHEN result = 'CONNECTED' THEN 1 END) as connected, COALESCE(SUM(CASE WHEN result = 'CONNECTED' THEN duration_seconds ELSE 0 END), 0) as talk_seconds")
+            ->selectRaw("COUNT(CASE WHEN result = 'NO_ANSWER' THEN 1 END) as no_answer, COUNT(CASE WHEN result = 'BUSY' THEN 1 END) as busy, COUNT(CASE WHEN dial_status = 'DIALLED' AND completed_at IS NULL THEN 1 END) as unconfirmed")
+            ->groupBy('agent_calls.user_id', 'users.name', DB::raw($slotExpression))
+            ->orderByDesc('hour_slot')->orderBy('users.name')->get();
+        $data += [
+            'followupCounts' => $followupCounts,
+            'visitCounts' => $visitCounts,
+            'hourly' => $hourly,
+            'period' => $period,
+            'selectedStaff' => $staff->whereIn('id', $staffIds),
+            'upcomingFollowups' => (clone $followups)->with(['lead', 'assignee'])->orderBy('due_at')->limit(30)->get(),
+            'upcomingVisits' => (clone $visits)->with(['lead', 'assignee', 'project'])->where('scheduled_at', '>=', today())->orderBy('scheduled_at')->limit(30)->get(),
+        ];
+
+        return view('reports.calls', $data);
     }
 }
