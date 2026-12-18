@@ -13,6 +13,8 @@ Route::prefix('mobile/v1')->group(function () {
     Route::post('forgot-password', [WorkspaceController::class, 'forgot'])->middleware('throttle:3,1');
     Route::middleware([AuthenticateMobile::class, 'throttle:120,1', MobileIdempotency::class])->group(function () {
         Route::get('admin/directory', [\App\Http\Controllers\Mobile\AdminController::class, 'directory']);
+        Route::get('admin/assignment-summary', [\App\Http\Controllers\LeadAssignmentInboxController::class, 'summary']);
+        Route::post('leads/{lead}/quick-assign', [\App\Http\Controllers\LeadAssignmentInboxController::class, 'assign']);
         Route::post('admin/employees', [\App\Http\Controllers\Mobile\AdminController::class, 'createEmployee']);
         Route::patch('admin/employees/{employee}', [\App\Http\Controllers\Mobile\AdminController::class, 'updateEmployee']);
         Route::delete('admin/employees/{employee}', [\App\Http\Controllers\Mobile\AdminController::class, 'deleteEmployee']);

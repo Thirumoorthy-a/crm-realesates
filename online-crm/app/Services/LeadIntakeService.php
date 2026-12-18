@@ -10,6 +10,18 @@ use Illuminate\Validation\ValidationException;
 
 class LeadIntakeService
 {
+    public function createUnassigned(array $data, string $reason): Lead
+    {
+        return DB::transaction(function () use ($data, $reason) {
+            $lead = Lead::create(array_merge($data, ['assigned_user_id' => null, 'created_by' => null]));
+            app(AuditService::class)->record('lead.awaiting_assignment', $lead, ['reason' => $reason]);
+            foreach (User::where('is_active', true)->whereIn('role', ['admin', 'super_admin'])->get() as $admin) {
+                $admin->notify(new CrmNotification('Lead awaiting assignment: '.$lead->lead_number, '/leads/'.$lead->id));
+            }
+            return $lead;
+        });
+    }
+
     public function create(array $data, User $assignee, ?User $actor = null): Lead
     {
         return DB::transaction(function () use ($data, $assignee, $actor) {

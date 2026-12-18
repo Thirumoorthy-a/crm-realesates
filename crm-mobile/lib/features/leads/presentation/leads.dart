@@ -1,4 +1,5 @@
 import 'call_note.dart';
+import 'quick_assignment.dart';
 import '../../sync/data/offline_store.dart';
 import '../../../core/language.dart';
 import 'dart:async';
@@ -51,6 +52,27 @@ class _LeadsScreenState extends State<LeadsScreen> {
   Timer? debounce;
   String q = '', status = '';
   Map<String, String> filters = {};
+  Map<String, dynamic>? assignmentSummary;
+  bool waiting = false;
+  bool get adminAssign =>
+      ['admin', 'super_admin'].contains(widget.api.profile?['user']?['role']) &&
+      widget.api.profile?['can_assign'] == true;
+  @override
+  void initState() {
+    super.initState();
+    waiting = widget.filters['unassigned'] == '1';
+  }
+
+  Future<void> loadSummary() async {
+    if (!adminAssign) return;
+    try {
+      final d = await widget.api.get('/admin/assignment-summary');
+      if (mounted) setState(() => assignmentSummary = d);
+    } catch (_) {
+      /* The list remains usable if summary delivery is temporarily unavailable. */
+    }
+  }
+
   @override
   void dispose() {
     debounce?.cancel();
@@ -65,6 +87,12 @@ class _LeadsScreenState extends State<LeadsScreen> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
+            if (adminAssign)
+              LeadAssignmentSummary(
+                data: assignmentSummary,
+                waiting: waiting,
+                onWaiting: (v) => setState(() => waiting = v),
+              ),
             TextField(
               controller: search,
               onChanged: (v) {
@@ -122,11 +150,17 @@ class _LeadsScreenState extends State<LeadsScreen> {
       Expanded(
         child: PagedList(
           api: widget.api,
+          onLoaded: adminAssign
+              ? () {
+                  loadSummary();
+                }
+              : null,
           path:
-              '/leads?q=${Uri.encodeQueryComponent(q)}&status=${Uri.encodeQueryComponent(status)}${widget.today ? '&today=1' : ''}&${Uri(queryParameters: {...widget.filters, ...filters}).query}',
+              '/leads?q=${Uri.encodeQueryComponent(q)}&status=${Uri.encodeQueryComponent(status)}${widget.today ? '&today=1' : ''}&${Uri(queryParameters: {...widget.filters, ...filters, if (adminAssign) 'unassigned': waiting ? '1' : ''}).query}',
           empty: 'No leads found. New assignments will appear here.',
           itemBuilder: (ctx, lead, reload) {
             final meta = jsonObject(lead['meta']);
+            final origin = jsonObject(lead['origin']);
             return Card(
               child: InkWell(
                 borderRadius: BorderRadius.circular(20),
@@ -178,6 +212,30 @@ class _LeadsScreenState extends State<LeadsScreen> {
                       CrmText(lead['phone'] ?? ''),
                       if (lead['project'] != null)
                         DetailLine('Project', lead['project']),
+                      if (origin['campaign']?.toString().isNotEmpty == true)
+                        DetailLine('Campaign', origin['campaign']),
+                      if (origin['ad_id'] != null)
+                        DetailLine('Ad ID', origin['ad_id']),
+                      if (origin['ad_headline'] != null)
+                        DetailLine('Ad headline', origin['ad_headline']),
+                      if (origin['page_name'] != null ||
+                          origin['page_id'] != null)
+                        DetailLine(
+                          'Page',
+                          origin['page_name'] ?? origin['page_id'],
+                        ),
+                      if (origin['form_name'] != null ||
+                          origin['form_id'] != null)
+                        DetailLine(
+                          'Form',
+                          origin['form_name'] ?? origin['form_id'],
+                        ),
+                      if (lead['assignee'] != null)
+                        DetailLine('Assigned to', lead['assignee']),
+                      if (lead['assignment_mode'] == 'automatic')
+                        const StatusPill('Automatically assigned'),
+                      if (lead['assignment_mode'] == 'manual')
+                        const StatusPill('Manually assigned'),
                       if (lead['temperature'] != null)
                         StatusPill(lead['temperature']),
                       const SizedBox(height: 8),
@@ -196,7 +254,7 @@ class _LeadsScreenState extends State<LeadsScreen> {
                             ),
                         ],
                       ),
-                      if (meta['meta_page_name'] != null)
+                      if (origin.isEmpty && meta['meta_page_name'] != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
                           child: CrmText(
@@ -205,6 +263,13 @@ class _LeadsScreenState extends State<LeadsScreen> {
                           ),
                         ),
                       const SizedBox(height: 10),
+                      if (adminAssign && lead['can_quick_assign'] == true)
+                        QuickLeadAssignment(
+                          key: ValueKey('assign-${lead['id']}'),
+                          api: widget.api,
+                          lead: lead,
+                          onAssigned: reload,
+                        ),
                       Wrap(
                         spacing: 12,
                         runSpacing: 8,

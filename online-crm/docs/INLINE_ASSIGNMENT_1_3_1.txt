@@ -1,0 +1,57 @@
+MURUGAN CRM 1.3.1 (6010) - INLINE ASSIGNMENT - 18 December 2026
+
+LEAD INBOX - WEBSITE AND ADMIN APP
+Admins/Super Admins with lead assignment permission can assign unassigned leads
+directly in the website table or app lead card. Select an employee and Assign.
+Assigned leads show the current employee and assignment type, with no inline
+manual assignment control. Existing audited transfer tools remain on lead details.
+The app asks for confirmation and keeps the selected employee if a request fails.
+Replaying a saved request does not notify twice; a different request cannot
+overwrite a lead that another admin has already assigned.
+
+TOP COUNTS
+Ad leads received today; ad leads assigned today; automatically assigned today;
+manually assigned today; all leads awaiting assignment.
+Counts are company-wide for administrators, independent of lead-list filters.
+Each lead counts once using its latest current assignment. Today uses the server
+application timezone. Awaiting assignment includes older leads.
+Use the Awaiting assignment filter to work through that queue.
+
+ATTRIBUTION
+The latest enquiry's available ad ID, ad headline, Page/Form and campaign/project
+details are shown before assignment. Unavailable provider fields are not guessed.
+Repeat customers keep enquiry history; an old Page is not presented as the Page
+for a newer WhatsApp enquiry. WhatsApp remains strictly ad-referral capture only.
+
+AUTOMATIC ASSIGNMENT FALLBACK
+Valid ad/portal/email enquiries are saved as unassigned if the configured
+executive is unavailable, missing, or at capacity. Active administrators receive
+an awaiting-assignment notification. Existing customers retain their owner.
+Invalid payloads, disabled connections and invalid webhook authentication remain
+blocked. After deployment, retry one old failed event to check recovery.
+Capacity, available/active employee, active team, role and project/team mapping
+are validated again by the server when assigning manually.
+
+CPANEL INSTALL
+1. Back up website files and database.
+2. Extract murugan-crm-1.3.1-server.zip into your CRM application folder beside
+   artisan. Replace included files; do not extract into public/.
+3. Keep .env, APP_KEY, uploaded files, installed vendor dependencies and private
+   Firebase/signing credentials. This ZIP contains none of those private files.
+4. Clear generated PHP views from storage/framework/views. Keep the directory and
+   .gitignore. Remove bootstrap/cache/config.php and generated routes-*.php if
+   present; keep packages.php and services.php.
+5. Restart long-running queue workers through the hosting process manager so they
+   use the updated capture code. Cron workers started fresh each run pick it up
+   on their next run. Keep the existing queue/email cron jobs enabled.
+6. No new SQL is required. If call reports were never installed, the included
+   docs/CALL_REPORTS_SETUP.sql is additive. Do not run lead-reset SQL for updates.
+7. Install server files first. Then upload version 1.3.1 (6010) AAB to Play Console.
+   Use the existing Admin/Super Admin login in the app.
+
+TESTING
+130 backend tests / 1022 assertions passed on SQLite and isolated MariaDB.
+31 Flutter tests passed; analyzer has no issues.
+Browser verification uses synthetic local records. Live production operations,
+physical phone notification sound and actual provider delivery are not verified
+by these tests. No production records were changed or live broadcasts sent.

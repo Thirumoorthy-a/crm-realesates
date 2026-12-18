@@ -12,10 +12,10 @@ use Illuminate\Validation\ValidationException;
 
 class AssignmentService
 {
-    public function assign(Lead $lead, User $target, User $actor, string $reason, string $key): void
+    public function assign(Lead $lead, User $target, User $actor, string $reason, string $key, bool $onlyUnassigned = false): void
     {
         abort_unless($actor->hasPermission('lead.assign') && Lead::visibleTo($actor)->whereKey($lead->id)->exists() && User::assignableTo($actor)->whereKey($target->id)->exists(), 403);
-        DB::transaction(function () use ($lead, $target, $actor, $reason, $key) {
+        DB::transaction(function () use ($lead, $target, $actor, $reason, $key, $onlyUnassigned) {
             $lead = Lead::whereKey($lead->id)->lockForUpdate()->firstOrFail();
             $existing = DB::table('lead_assignments')->where('idempotency_key', $key)->first();
             if ($existing) {
@@ -25,6 +25,7 @@ class AssignmentService
 
                 return;
             }
+            abort_if($onlyUnassigned && $lead->assigned_user_id !== null, 409, 'This lead has already been assigned. Refresh the lead list.');
             $target = User::whereKey($target->id)->lockForUpdate()->firstOrFail();
             if (! $target->is_active || ! $target->is_available || ! in_array($target->role, ['member', 'sales_executive', 'team_leader', 'sales_manager'], true) || ! $target->team?->is_active) {
                 throw ValidationException::withMessages(['assigned_user_id' => 'Choose an available executive in an active team.']);

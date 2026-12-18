@@ -114,6 +114,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::put('/leads/{lead}', [LeadDetailController::class, 'update'])->name('leads.update');
     Route::post('/leads/{lead}/distribute', [LeadDetailController::class, 'distribute'])->name('leads.distribute');
     Route::post('/leads/{lead}/assign', [LeadDetailController::class, 'assign'])->name('leads.assign');
+    Route::post('/leads/{lead}/quick-assign', [\App\Http\Controllers\LeadAssignmentInboxController::class, 'assign'])->name('leads.quick-assign');
     Route::post('/leads/{lead}/enquiries', [LeadDetailController::class, 'enquiry'])->name('leads.enquiries');
     Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
     Route::post('/inventory', [InventoryController::class, 'store'])->name('inventory.store');

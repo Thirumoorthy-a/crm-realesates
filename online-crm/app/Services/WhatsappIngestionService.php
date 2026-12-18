@@ -39,9 +39,7 @@ class WhatsappIngestionService
             $routing = $sourceId !== '' ? ($account->settings['ad_routing'][$sourceId] ?? null) : null;
             // Exact referral IDs select the employee; unmatched/direct messages use the default.
             $executive = User::whereKey($routing['assigned_user_id'] ?? $account->assigned_user_id)->lockForUpdate()->first();
-            if (! $executive?->is_active || ! $executive->is_available || ! $executive->team?->is_active || ! in_array($executive->role, ['member', 'sales_executive', 'team_leader', 'sales_manager'], true)) {
-                throw new RuntimeException('WhatsApp routing executive is unavailable.');
-            }
+            $available = $executive?->is_active && $executive->is_available && $executive->team?->is_active && in_array($executive->role, ['member', 'sales_executive', 'team_leader', 'sales_manager'], true);
             $lead = Lead::whereIn('phone_normalized', MobileNumber::variants($phone))->lockForUpdate()->first();
             $body = $payload['body'] ?? '';
             $optOut = in_array(mb_strtoupper(trim($body)), ['STOP', 'UNSUBSCRIBE', 'CANCEL', 'STOP ALL'], true);
@@ -51,14 +49,14 @@ class WhatsappIngestionService
             $campaign = $ad ? DB::table('campaign_ad_mappings')->join('campaigns', 'campaigns.id', '=', 'campaign_ad_mappings.campaign_id')->where('campaign_ad_mappings.ad_id', $payload['referral']['source_id'] ?? '')->where('campaigns.source', 'WhatsApp')->value('campaigns.name') : null;
             $campaign = $routing['label'] ?? $campaign;
             if (! $lead && ! $optOut && $qualifies) {
-                if ($executive->assignedLeads()->whereNotIn('stage', ['CLOSED_WON', 'CLOSED_LOST', 'DISQUALIFIED'])->count() >= $executive->assignment_capacity) {
-                    throw new RuntimeException('WhatsApp routing capacity reached.');
-                }
-                $lead = app(LeadIntakeService::class)->create([
+                $hasCapacity = $available && $executive->assignedLeads()->whereNotIn('stage', ['CLOSED_WON', 'CLOSED_LOST', 'DISQUALIFIED'])->count() < $executive->assignment_capacity;
+                $leadData = [
                     'name' => $payload['name'], 'phone' => '+'.$phone, 'phone_normalized' => $phone,
                     'source' => 'WhatsApp', 'campaign' => $campaign ?? '', 'inquiry' => mb_substr($body, 0, 5000),
-                    'team_id' => $executive->team_id, 'assigned_user_id' => $executive->id,
-                ], $executive);
+                    'team_id' => $available ? $executive->team_id : null,
+                ];
+                $lead = $hasCapacity ? app(LeadIntakeService::class)->create($leadData, $executive)
+                    : app(LeadIntakeService::class)->createUnassigned($leadData, $available ? 'WhatsApp employee capacity reached' : 'WhatsApp routing employee unavailable');
                 $created = true;
                 app(AuditService::class)->record('whatsapp.lead_created', $lead, ['account_id' => $account->id, 'ad_referred' => $ad]);
             }

@@ -12,6 +12,13 @@
     <div class="lead-metric"><span class="metric-icon amber" data-lucide="calendar-clock"></span><div><span>Pending Follow-ups</span><strong>{{ number_format($pendingFollowups) }}</strong></div></div>
     <div class="lead-metric"><span class="metric-icon purple" data-lucide="badge-check"></span><div><span>Converted Leads</span><strong>{{ number_format((int) $counts->converted_count) }}</strong></div></div>
 </div>
+@if($assignmentSummary)
+<div class="lead-metrics" aria-label="Today's lead assignments">
+@foreach(['ad_leads_today' => 'Ad leads received today', 'ad_assigned_today' => 'Ad leads assigned today', 'automatic_today' => 'Auto-assigned today', 'manual_today' => 'Manually assigned today', 'unassigned' => 'Awaiting assignment'] as $key => $label)
+<div class="lead-metric"><div><span>{{ $label }}</span><strong>{{ number_format($assignmentSummary[$key]) }}</strong>@if($key === 'unassigned')<a href="{{ route('leads.index', ['unassigned' => 1]) }}">Assign now</a>@endif</div></div>
+@endforeach
+</div><p class="muted">Assignment totals count leads in their latest assignment, using {{ $assignmentSummary['timezone'] }}. Awaiting assignment includes older leads.</p>
+@endif
 <dialog class="lead-dialog" id="new-lead-dialog" aria-labelledby="new-lead-title">
 <div class="dialog-heading"><h2 id="new-lead-title">Add a lead</h2><button type="button" class="dialog-close" data-lead-dialog-close aria-label="Close">&times;</button></div>
 <div class="lead-create-panel" id="new-lead">
@@ -57,7 +64,7 @@
         <div class="wide"><button type="submit">Save lead</button></div>
     </form>
 </div></dialog>
-@if($errors->any())<script>document.addEventListener("DOMContentLoaded", () => document.getElementById("new-lead-dialog").showModal());</script>@endif
+@if($errors->any() && !old('assignment_lead_id'))<script>document.addEventListener("DOMContentLoaded", () => document.getElementById("new-lead-dialog").showModal());</script>@endif
 
 <section class="panel lead-list-panel">
     <div class="section-heading">
@@ -83,6 +90,7 @@
                 </select>
             @endif
             <select name="project_id" aria-label="Filter by project"><option value="">All projects</option>@foreach($projects as $project)<option value="{{ $project->id }}" @selected((string) ($filters['project_id'] ?? '') === (string) $project->id)>{{ $project->name }}</option>@endforeach</select>
+            @if($assignmentSummary)<select name="unassigned" aria-label="Filter assignment"><option value="">All assignments</option><option value="1" @selected(!empty($filters['unassigned']))>Awaiting assignment</option></select>@endif
             <input type="date" name="from" value="{{ $filters['from'] ?? '' }}" aria-label="From date"><input type="date" name="to" value="{{ $filters['to'] ?? '' }}" aria-label="To date">
             <select name="per_page" aria-label="Records per page">@foreach([10,25,50,100] as $size)<option value="{{ $size }}" @selected((int) ($filters['per_page'] ?? 25) === $size)>{{ $size }} per page</option>@endforeach</select>
             <button type="submit">Apply filters</button><a class="filter-reset" href="{{ route('leads.index') }}">Reset</a>
@@ -90,7 +98,7 @@
     </div>
     <div class="table-wrap">
         <table class="crm-lead-table">
-            <thead><tr><th>#</th><th>Lead</th><th>Contact</th><th>Source</th><th>Page name</th><th>Instant Form name</th><th>Assigned to</th><th>Campaign / inquiry</th><th>Status</th><th>Added</th><th>Actions</th></tr></thead>
+            <thead><tr><th>#</th><th>Lead</th><th>Contact</th><th>Source</th><th>Page name</th><th>Instant Form name</th><th>Ad / project</th><th>Assigned to</th><th>Campaign / inquiry</th><th>Status</th><th>Added</th><th>Actions</th></tr></thead>
             <tbody>
             @forelse ($leads as $lead)
                 <tr>
@@ -107,10 +115,20 @@
                     </td>
                     <td class="lead-contact">{{ $lead->phone }}<br><span class="muted">{{ $lead->email }}</span></td>
                     <td class="lead-source">{{ $lead->source }}</td>
-                    @php($meta = $lead->latestMetaEnquiry?->metadata ?? [])
+                    @php($origin = \App\Services\LeadAssignmentInbox::origin($lead))
+                    @php($meta = ['meta_page_name' => $origin['page_name'], 'meta_page_id' => $origin['page_id'], 'meta_form_name' => $origin['form_name'], 'meta_form_id' => $origin['form_id']])
                     <td>{{ $meta['meta_page_name'] ?? (isset($meta['meta_page_id']) ? 'Page #'.$meta['meta_page_id'] : '—') }}</td>
                     <td>{{ $meta['meta_form_name'] ?? (isset($meta['meta_form_id']) ? 'Form #'.$meta['meta_form_id'] : '—') }}</td>
-                    <td>{{ $lead->team?->name ?? 'Unassigned' }}<br><span class="muted">{{ $lead->assignee?->name ?? 'Unassigned' }}</span></td>
+                    <td style="min-width:180px;overflow-wrap:anywhere">{{ $origin['project'] ?? $origin['campaign'] ?: 'Project not recorded' }}@if($origin['ad_headline'])<br>{{ $origin['ad_headline'] }}@endif @if($origin['ad_id'])<br><small>Ad ID: {{ $origin['ad_id'] }}</small>@endif</td>
+                    <td style="min-width:200px">{{ $lead->team?->name ?? 'Unassigned' }}<br><span class="muted">{{ $lead->assignee?->name ?? 'Unassigned' }}</span>
+                    @if($lead->assigned_user_id)<br><small>{{ match(\App\Services\LeadAssignmentInbox::mode($lead)) { 'automatic' => 'Automatically assigned', 'manual' => 'Manually assigned', default => 'Assigned' } }}</small>
+                    @elseif($assignmentSummary)
+                    <form method="post" action="{{ route('leads.quick-assign', $lead) }}" class="stack-form" data-quick-assign="{{ $lead->id }}">
+                    @csrf<input type="hidden" name="assignment_lead_id" value="{{ $lead->id }}"><input type="hidden" name="idempotency_key" value="{{ \Illuminate\Support\Str::uuid() }}">
+                    <label class="sr-only" for="assign-{{ $lead->id }}">Assign {{ $lead->name }} to employee</label>
+                    <select id="assign-{{ $lead->id }}" name="assigned_user_id" required><option value="">Choose employee</option>@foreach($members as $member)@if($member->is_available && $member->team?->is_active)<option value="{{ $member->id }}">{{ $member->name }} · {{ $member->team->name }}</option>@endif @endforeach</select><button type="submit">Assign</button></form>
+                    @endif
+                    </td>
                     <td style="min-width:200px;max-width:320px;overflow-wrap:anywhere">{{ \Illuminate\Support\Str::limit($lead->campaign, 100) }}<br><span class="muted">{{ \Illuminate\Support\Str::limit(preg_replace('/\s+/u', ' ', $lead->inquiry ?? ''), 160) }}</span><br><a href="{{ route('leads.show', $lead) }}">View lead &rarr;</a></td>
                     <td>
                         @can('update', $lead)<form method="post" action="{{ route('leads.status', $lead) }}" class="inline-status-form">
@@ -126,7 +144,7 @@
                     <td><details class="lead-actions"><summary aria-label="Actions for {{ $lead->name ?: 'lead' }}">&ctdot;</summary><div><a href="{{ route('leads.show', $lead) }}">View lead</a>@if($lead->phone)<a href="tel:{{ $lead->phone }}">Call customer</a>@php($whatsappNumber = preg_replace('/\D+/', '', $lead->phone))@if($whatsappNumber)<a href="https://wa.me/{{ $whatsappNumber }}" target="_blank" rel="noopener noreferrer">Open WhatsApp</a>@endif @endif</div></details></td>
                 </tr>
             @empty
-                <tr><td colspan="11" class="empty">No leads found.</td></tr>
+                <tr><td colspan="12" class="empty">No leads found.</td></tr>
             @endforelse
             </tbody>
         </table>

@@ -35,11 +35,12 @@ class LeadController extends Controller
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
             'per_page' => ['nullable', 'integer', Rule::in([10, 25, 50, 100])],
+            'unassigned' => ['nullable', 'boolean'],
         ]);
 
         $query = Lead::query()
             ->visibleTo($user)
-            ->with(['team:id,name', 'assignee:id,name', 'latestMetaEnquiry'])
+            ->with(['team:id,name', 'assignee:id,name', 'project:id,name', 'latestMetaEnquiry', 'latestEnquiry', 'latestAssignment'])
             ->withCount('enquiries')
             ->with(['customer' => fn ($query) => $query->select('id')->withCount([
                 'leads' => fn ($leads) => $leads->visibleTo($user),
@@ -73,6 +74,10 @@ class LeadController extends Controller
         if (! empty($filters['from'])) $query->whereDate('created_at', '>=', $filters['from']);
         if (! empty($filters['to'])) $query->whereDate('created_at', '<=', $filters['to']);
 
+        if ($request->boolean('unassigned')) {
+            abort_unless($user->isAdmin() && $user->hasPermission('lead.assign'), 403);
+            $query->whereNull('assigned_user_id');
+        }
         $leads = $query->paginate($filters['per_page'] ?? 25)->withQueryString();
         $counts = Lead::visibleTo($user)
             ->selectRaw('COUNT(*) as total')
@@ -86,6 +91,7 @@ class LeadController extends Controller
             'sources' => config('crm.sources'),
             'statuses' => config('crm.statuses'),
             'counts' => $counts,
+            'assignmentSummary' => $user->isAdmin() && $user->hasPermission('lead.assign') ? app(\App\Services\LeadAssignmentInbox::class)->summary($user) : null,
             'pendingFollowups' => FollowupTask::visibleTo($user)->where('status', 'PENDING')->count(),
             'projects' => Project::visibleTo($user)->where('is_active', true)->get(),
             'teams' => $user->isAdmin() ? Team::where('is_active', true)->orderBy('name')->get() : collect(),

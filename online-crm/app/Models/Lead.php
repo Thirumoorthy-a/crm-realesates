@@ -31,6 +31,16 @@ class Lead extends Model
         return $this->hasOne(LeadEnquiry::class)->ofMany(['id' => 'max'], fn ($query) => $query->whereIn('source', ['Facebook Ads', 'Instagram']));
     }
 
+    public function latestEnquiry(): HasOne
+    {
+        return $this->hasOne(LeadEnquiry::class)->latestOfMany();
+    }
+
+    public function latestAssignment(): HasOne
+    {
+        return $this->hasOne(LeadAssignment::class)->latestOfMany();
+    }
+
     public function team(): BelongsTo
     {
         return $this->belongsTo(Team::class);

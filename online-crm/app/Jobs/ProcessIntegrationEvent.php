@@ -103,9 +103,7 @@ class ProcessIntegrationEvent implements ShouldQueue
                 default => 'Website',
             };
             $user = User::whereKey($account->assigned_user_id)->lockForUpdate()->first();
-            if (! $user?->is_active || ! $user->is_available || ! $user->team?->is_active) {
-                throw new RuntimeException('Integration executive unavailable.');
-            }
+            $available = $user?->is_active && $user->is_available && $user->team?->is_active && in_array($user->role, ['member', 'sales_executive', 'team_leader', 'sales_manager'], true);
             $payload = $event->payload;
             $enquiryMetadata = ($payload['metadata'] ?? []) + collect($payload)->only(['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid'])->all();
             $enquiryMetadata['enquiry_details'] = collect($payload)->only(['name', 'phone', 'email', 'inquiry'])->all();
@@ -119,13 +117,9 @@ class ProcessIntegrationEvent implements ShouldQueue
             }
             $lead = Lead::whereIn('phone_normalized', MobileNumber::variants($phone))->lockForUpdate()->first();
             if (! $lead) {
-                $leadData = ['name' => $payload['name'], 'phone' => $payload['phone'], 'phone_normalized' => $phone, 'email' => $payload['email'] ?? '', 'source' => $source, 'campaign' => $payload['campaign'] ?? $payload['utm_campaign'] ?? '', 'inquiry' => $payload['inquiry'] ?? '', 'team_id' => $user->team_id];
-                if ($user->assignedLeads()->whereNotIn('stage', ['CLOSED_WON', 'CLOSED_LOST', 'DISQUALIFIED'])->count() >= $user->assignment_capacity) {
-                    $lead = Lead::create($leadData + ['assigned_user_id' => null]);
-                    app(AuditService::class)->record('lead.unassigned_capacity', $lead, ['origin' => 'integration']);
-                    foreach (User::where('is_active', true)->whereIn('role', ['super_admin', 'admin'])->get() as $manager) {
-                        $manager->notify(new CrmNotification('Lead awaiting assignment: '.$lead->lead_number, '/leads/'.$lead->id));
-                    }
+                $leadData = ['name' => $payload['name'], 'phone' => $payload['phone'], 'phone_normalized' => $phone, 'email' => $payload['email'] ?? '', 'source' => $source, 'campaign' => $payload['campaign'] ?? $payload['utm_campaign'] ?? '', 'inquiry' => $payload['inquiry'] ?? '', 'team_id' => $available ? $user->team_id : null];
+                if (!$available || $user->assignedLeads()->whereNotIn('stage', ['CLOSED_WON', 'CLOSED_LOST', 'DISQUALIFIED'])->count() >= $user->assignment_capacity) {
+                    $lead = app(LeadIntakeService::class)->createUnassigned($leadData, $available ? 'Integration employee capacity reached' : 'Integration employee unavailable');
                 } else {
                     $lead = app(LeadIntakeService::class)->create($leadData, $user);
                 }

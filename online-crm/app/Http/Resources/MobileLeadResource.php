@@ -20,12 +20,16 @@ class MobileLeadResource extends JsonResource
 
     public function toArray(Request $request): array
     {
+        $this->resource->loadMissing(['latestEnquiry', 'latestAssignment', 'project']);
+        $extra = ['origin' => (object) \App\Services\LeadAssignmentInbox::origin($this->resource),
+            'assignment_mode' => \App\Services\LeadAssignmentInbox::mode($this->resource),
+            'can_quick_assign' => $request->user()->isAdmin() && $request->user()->hasPermission('lead.assign') && $this->resource->assigned_user_id === null];
         foreach (['next_followup', 'last_contacted_at'] as $field) {
             if ($this->resource->getAttribute($field)) {
                 $this->resource->setAttribute($field, Carbon::parse($this->resource->getAttribute($field), config('app.timezone'))->toIso8601String());
             }
         }
 
-        return array_merge($this->resource->only(['id', 'name', 'phone', 'email', 'source', 'campaign', 'inquiry', 'status', 'stage', 'priority', 'temperature', 'lead_number', 'enquiries_count', 'lost_reason', 'created_at', 'updated_at', 'sync_version', 'project_id', 'budget_min', 'budget_max', 'plot_size', 'preferred_location', 'next_followup', 'last_contacted_at']), ['team' => $this->team?->name, 'assignee' => $this->assignee?->name, 'project' => $this->project?->name, 'meta' => self::metadataObject($this->latestMetaEnquiry?->metadata)]);
+        return array_merge($extra, $this->resource->only(['id', 'name', 'phone', 'email', 'source', 'campaign', 'inquiry', 'status', 'stage', 'priority', 'temperature', 'lead_number', 'enquiries_count', 'lost_reason', 'created_at', 'updated_at', 'sync_version', 'project_id', 'budget_min', 'budget_max', 'plot_size', 'preferred_location', 'next_followup', 'last_contacted_at']), ['team' => $this->team?->name, 'assignee' => $this->assignee?->name, 'project' => $this->project?->name, 'meta' => self::metadataObject($this->latestMetaEnquiry?->metadata)]);
     }
 }

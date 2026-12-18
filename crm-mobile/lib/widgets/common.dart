@@ -121,6 +121,7 @@ class PagedList extends StatefulWidget {
     required this.api,
     required this.path,
     required this.itemBuilder,
+    this.onLoaded,
     this.empty = 'Nothing here yet.',
   });
   final CrmApi api;
@@ -128,6 +129,7 @@ class PagedList extends StatefulWidget {
   final Widget Function(BuildContext, Map<String, dynamic>, VoidCallback)
   itemBuilder;
   final String empty;
+  final VoidCallback? onLoaded;
   @override
   State<PagedList> createState() => _PagedListState();
 }
@@ -172,6 +174,7 @@ class _PagedListState extends State<PagedList> {
         loading = false;
         loadingMore = false;
       });
+      if (!append) widget.onLoaded?.call();
     } catch (e) {
       if (mounted) {
         setState(() {

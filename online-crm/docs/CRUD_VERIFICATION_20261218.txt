@@ -1,0 +1,31 @@
+Murugan CRM - isolated local verification - 18 December 2026
+
+PASS: 130 backend tests / 1022 assertions on SQLite.
+PASS: Same 130 backend tests / 1022 assertions on MariaDB.
+PASS: 31 Flutter regression tests, including admin employee/team forms,
+      admin lead-list assignment on a small phone and stable retry receipts.
+PASS: Flutter analyzer: no issues.
+PASS: 9 browser CRUD workflows: employee creation/editing/login, deletion cancel
+      and confirmation, lead creation/read/status update, enquiry history and
+      note saving with persisted timeline readback.
+PASS: 6 inline-assignment browser checks, including direct table assignment,
+      ad/campaign provenance, hidden controls on automatically assigned leads,
+      today's summary and layout fit at 390px and 1440px.
+PASS: 101 responsive checks across 320, 360, 390, 768 and 1440px screen widths;
+      no failed checks or browser JavaScript errors.
+
+Coverage includes authentication, employee CRUD and deletion safeguards, teams,
+lead creation/editing/status/assignment, customers and enquiry history, notes,
+follow-ups, site visits, inventory/bookings/payments, imports, integration
+credentials and webhook controls, admin announcements, call reports, mobile
+API authorization/idempotency and offline interaction safeguards.
+
+Assignment checks include unauthorized employees, duplicate requests, conflict
+when a lead was already assigned, latest-assignment counting, date boundaries,
+latest enquiry attribution and unassigned capture when routing is unavailable.
+
+Protected financial/history records use cancellation/disable safeguards where
+applicable. Passing these tests does not prove every possible input, device or
+external integration works. Production operations, physical phone sound, live
+supplier lead delivery and actual telephone connection/duration are not verified.
+No production/customer records were changed in this run.
