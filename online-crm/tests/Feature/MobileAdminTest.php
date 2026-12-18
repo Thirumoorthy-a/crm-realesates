@@ -37,7 +37,7 @@ class MobileAdminTest extends TestCase
         $manager = User::factory()->create(['role' => 'sales_manager', 'team_id' => $team->id]);
         $unavailable = User::factory()->create(['role' => 'sales_manager', 'team_id' => null]);
         $this->getJson('/api/mobile/v1/assignees')->assertOk()
-            ->assertJsonFragment(['id' => $manager->id, 'name' => $manager->name, 'role' => 'sales_manager', 'label' => $manager->name.' ? Sales Manager', 'eligible' => true])
+            ->assertJsonFragment(['id' => $manager->id, 'name' => $manager->name, 'role' => 'sales_manager', 'label' => $manager->name.' - Sales Manager', 'eligible' => true])
             ->assertJsonFragment(['id' => $unavailable->id, 'eligible' => false])
             ->assertJsonMissing(['id' => $admin->id, 'role' => 'admin']);
         $lead = Lead::create(['name' => 'No reason buyer', 'phone' => '9876512345', 'source' => 'WhatsApp', 'inquiry' => '', 'campaign' => '']);

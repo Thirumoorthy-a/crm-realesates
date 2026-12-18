@@ -92,7 +92,7 @@ class User extends Authenticatable
 
     public function assignmentLabel(): string
     {
-        $label = $this->name.' ? '.ucwords(str_replace('_', ' ', $this->role));
+        $label = $this->name.' - '.ucwords(str_replace('_', ' ', $this->role));
         $reason = $this->assignmentUnavailableReason();
         return $reason ? $label.' ('.$reason.')' : $label;
     }
