@@ -106,7 +106,7 @@ class CrmController extends Controller
     {
         abort_unless($request->user()->hasPermission('lead.create') || $request->user()->hasPermission('lead.assign'), 403);
 
-        return ['data' => User::assignableTo($request->user())->with('team')->where('is_active', true)->orderBy('name')->get()->map(fn (User $user) => [
+        return ['data' => User::assignableTo($request->user())->with('team')->where('is_active', true)->whereNotIn('role', ['admin', 'super_admin'])->orderBy('name')->get()->map(fn (User $user) => [
             'id' => $user->id, 'name' => $user->name, 'role' => $user->role,
             'label' => $user->assignmentLabel(), 'eligible' => $user->assignmentUnavailableReason() === null,
         ])];

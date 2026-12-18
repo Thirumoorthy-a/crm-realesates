@@ -96,7 +96,7 @@ class LeadController extends Controller
             'projects' => Project::visibleTo($user)->where('is_active', true)->get(),
             'teams' => $user->isAdmin() ? Team::where('is_active', true)->orderBy('name')->get() : collect(),
             'members' => ($user->isAdmin() || $user->role === 'receptionist')
-                ? User::assignableTo($user)->with('team')->where('is_active', true)->orderBy('name')->get()
+                ? User::assignableTo($user)->with('team')->where('is_active', true)->whereNotIn('role', ['admin', 'super_admin'])->orderBy('name')->get()
                 : collect(),
         ]);
     }

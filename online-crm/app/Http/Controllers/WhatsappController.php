@@ -28,7 +28,7 @@ class WhatsappController extends Controller
             'capturedAds' => WhatsappMessage::orderByDesc('sent_at')->get(['integration_account_id', 'referral'])->filter(fn ($message) => ($message->referral['source_type'] ?? '') === 'ad' && preg_match('/^[0-9]+$/', $message->referral['source_id'] ?? ''))->unique(fn ($message) => $message->integration_account_id.':'.$message->referral['source_id'])->groupBy('integration_account_id'),
             'messages' => WhatsappMessage::whereNull('lead_id')->latest('sent_at')->paginate(30),
             'accounts' => $request->user()->can('manage-company') ? IntegrationAccount::where('provider', 'whatsapp')->get() : collect(),
-            'executives' => $request->user()->can('manage-company') ? User::whereIn('role', ['member', 'sales_executive', 'team_leader', 'sales_manager'])->where('is_active', true)->whereHas('team', fn ($q) => $q->where('is_active', true))->get() : collect(),
+            'executives' => $request->user()->can('manage-company') ? User::with('team')->whereNotIn('role', ['admin', 'super_admin'])->where('is_active', true)->orderBy('name')->get() : collect(),
         ]);
     }
 

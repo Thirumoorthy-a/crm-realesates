@@ -36,7 +36,7 @@ class LeadDetailController extends Controller
             'transfers' => DB::table('lead_assignments')->where('lead_id', $lead->id)->latest()->paginate(10, ['*'], 'transfers_page'),
             'projects' => Project::visibleTo($request->user())->where('is_active', true)->get(),
             'teams' => Team::visibleTo($request->user())->where('is_active', true)->get(),
-            'executives' => $request->user()->can('assign-leads') ? User::assignableTo($request->user())->with('team')->where('is_active', true)->get() : collect(),
+            'executives' => $request->user()->can('assign-leads') ? User::assignableTo($request->user())->with('team')->where('is_active', true)->whereNotIn('role', ['admin', 'super_admin'])->get() : collect(),
         ]);
     }
 
