@@ -82,6 +82,21 @@ class User extends Authenticatable
         return $query->whereIn('role', ['member', 'sales_executive', 'team_leader'])->whereHas('team', fn ($teams) => $teams->whereIn('branch_id', $actor->branchIds()));
     }
 
+    public function assignmentUnavailableReason(): ?string
+    {
+        if (! in_array($this->role, ['member', 'sales_executive', 'team_leader', 'sales_manager'], true)) return 'Role does not receive leads';
+        if (! $this->is_available) return 'Unavailable';
+        if (! $this->team?->is_active) return 'No active team';
+        return null;
+    }
+
+    public function assignmentLabel(): string
+    {
+        $label = $this->name.' ? '.ucwords(str_replace('_', ' ', $this->role));
+        $reason = $this->assignmentUnavailableReason();
+        return $reason ? $label.' ('.$reason.')' : $label;
+    }
+
     public function scopeAssignableTo(Builder $query, User $actor): Builder
     {
         if ($actor->isAdmin()) {

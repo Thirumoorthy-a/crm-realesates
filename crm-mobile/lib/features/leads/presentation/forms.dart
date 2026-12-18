@@ -317,7 +317,8 @@ class _NewLeadFormState extends State<NewLeadForm> {
                     .map(
                       (u) => DropdownMenuItem<int>(
                         value: u['id'],
-                        child: CrmText(u['name']),
+                        enabled: u['eligible'] != false,
+                        child: CrmText(u['label'] ?? u['name']),
                       ),
                     )
                     .toList(),

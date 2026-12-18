@@ -15,6 +15,36 @@ class MobileAdminTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_regular_admin_can_create_employee_and_assign_whatsapp_lead_with_app_json(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+        $this->loginAsRole('admin');
+        $team = Team::create(['name' => 'App JSON team']);
+        $payload = ['name' => 'App employee', 'email' => 'app-json@example.test', 'role' => 'sales_executive', 'team_id' => $team->id, 'branch_id' => null, 'managed_branch_ids' => [], 'password' => 'Fixture-password-123', 'password_confirmation' => 'Fixture-password-123', 'assignment_capacity' => 100, 'is_available' => true];
+        $this->withHeader('Idempotency-Key', 'fixture-app-admin-create-001')->postJson('/api/mobile/v1/admin/employees', $payload)->assertCreated();
+        $employee = User::where('email', $payload['email'])->firstOrFail();
+        $this->assertSame($team->id, $employee->team_id);
+        $lead = Lead::create(['name' => 'WhatsApp app buyer', 'phone' => '9876509876', 'source' => 'WhatsApp', 'inquiry' => 'Plot', 'campaign' => 'Green City']);
+        $this->withHeader('Idempotency-Key', 'fixture-app-admin-assign-001')->postJson('/api/mobile/v1/leads/'.$lead->id.'/quick-assign', ['assigned_user_id' => $employee->id, 'idempotency_key' => 'fixture-app-admin-assign-001'])->assertOk();
+        $this->assertSame($employee->id, $lead->fresh()->assigned_user_id);
+    }
+
+    public function test_assignment_needs_no_reason_and_lists_managers_with_availability(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+        $this->loginAsRole('admin');
+        $team = Team::create(['name' => 'Manager sales team']);
+        $manager = User::factory()->create(['role' => 'sales_manager', 'team_id' => $team->id]);
+        $unavailable = User::factory()->create(['role' => 'sales_manager', 'team_id' => null]);
+        $this->getJson('/api/mobile/v1/assignees')->assertOk()
+            ->assertJsonFragment(['id' => $manager->id, 'name' => $manager->name, 'role' => 'sales_manager', 'label' => $manager->name.' ? Sales Manager', 'eligible' => true])
+            ->assertJsonFragment(['id' => $unavailable->id, 'eligible' => false]);
+        $lead = Lead::create(['name' => 'No reason buyer', 'phone' => '9876512345', 'source' => 'WhatsApp', 'inquiry' => '', 'campaign' => '']);
+        $this->postJson('/api/mobile/v1/leads/'.$lead->id.'/assign', ['assigned_user_id' => $manager->id, 'idempotency_key' => 'fixture-reasonless-assignment'])->assertOk();
+        $this->assertSame($manager->id, $lead->fresh()->assigned_user_id);
+        $this->assertDatabaseHas('lead_assignments', ['lead_id' => $lead->id, 'reason' => 'Manual assignment']);
+    }
+
     private function loginAsRole(string $role = 'super_admin'): User
     {
         $user = User::factory()->create(['role' => $role]);

@@ -126,7 +126,7 @@
                     <form method="post" action="{{ route('leads.quick-assign', $lead) }}" class="stack-form" data-quick-assign="{{ $lead->id }}">
                     @csrf<input type="hidden" name="assignment_lead_id" value="{{ $lead->id }}"><input type="hidden" name="idempotency_key" value="{{ \Illuminate\Support\Str::uuid() }}">
                     <label class="sr-only" for="assign-{{ $lead->id }}">Assign {{ $lead->name }} to employee</label>
-                    <select id="assign-{{ $lead->id }}" name="assigned_user_id" required><option value="">Choose employee</option>@foreach($members as $member)@if($member->is_available && $member->team?->is_active)<option value="{{ $member->id }}">{{ $member->name }} · {{ $member->team->name }}</option>@endif @endforeach</select><button type="submit">Assign</button></form>
+                    <select id="assign-{{ $lead->id }}" name="assigned_user_id" required><option value="">Choose employee</option>@foreach($members as $member)<option value="{{ $member->id }}" @disabled($member->assignmentUnavailableReason())>{{ $member->assignmentLabel() }}</option> @endforeach</select><button type="submit">Assign</button></form>
                     @endif
                     </td>
                     <td style="min-width:200px;max-width:320px;overflow-wrap:anywhere">{{ \Illuminate\Support\Str::limit($lead->campaign, 100) }}<br><span class="muted">{{ \Illuminate\Support\Str::limit(preg_replace('/\s+/u', ' ', $lead->inquiry ?? ''), 160) }}</span><br><a href="{{ route('leads.show', $lead) }}">View lead &rarr;</a></td>

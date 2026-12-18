@@ -1,4 +1,5 @@
 import java.util.Properties
+import java.util.Base64
 
 plugins {
     id("com.android.application")
@@ -7,6 +8,9 @@ plugins {
 }
 
 val releaseKeys = Properties()
+val crmQaBuild = providers.gradleProperty("dart-defines").orNull?.split(",")?.any {
+    String(Base64.getDecoder().decode(it), Charsets.UTF_8) == "CRM_QA=true"
+} == true
 val releaseKeysFile = rootProject.file("key.properties")
 if (releaseKeysFile.exists()) releaseKeysFile.inputStream().use { releaseKeys.load(it) }
 if (gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) } && !releaseKeysFile.exists()) {
@@ -43,6 +47,11 @@ android {
         }
     }
     buildTypes {
+        debug {
+            if (crmQaBuild) {
+                applicationIdSuffix = ".qa"
+            }
+        }
         release {
             signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true

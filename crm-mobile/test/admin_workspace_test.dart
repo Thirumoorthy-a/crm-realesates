@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:murugan_crm/core/api.dart';
 import 'package:murugan_crm/features/workspace/presentation/admin.dart';
+import 'package:murugan_crm/features/workspace/presentation/workspace.dart';
 
 class AdminApi extends CrmApi {
   bool fail = false;
@@ -40,6 +41,15 @@ class AdminApi extends CrmApi {
 }
 
 void main() {
+  testWidgets('Admin More menu exposes Employees Teams and WhatsApp leads directly', (t) async {
+    final api = AdminApi()..profile = {'user': {'id': 1, 'role': 'admin'}, 'can_assign': true};
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: MoreScreen(api: api, logout: () async {}))));
+    await t.pumpAndSettle();
+    expect(find.text('Employees'), findsOneWidget);
+    expect(find.text('Teams'), findsOneWidget);
+    expect(find.text('WhatsApp leads'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
   Future<void> openEditor(WidgetTester t, Widget editor) async {
     await t.pumpWidget(
       MaterialApp(

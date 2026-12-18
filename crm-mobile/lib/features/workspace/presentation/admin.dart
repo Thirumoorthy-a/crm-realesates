@@ -10,8 +10,9 @@ bool isCrmAdmin(CrmApi api) =>
     ['admin', 'super_admin'].contains(api.profile?['user']?['role']);
 
 class AdminScreen extends StatefulWidget {
-  const AdminScreen({super.key, required this.api});
+  const AdminScreen({super.key, required this.api, this.initialSection = 0});
   final CrmApi api;
+  final int initialSection;
   @override
   State<AdminScreen> createState() => _AdminState();
 }
@@ -24,6 +25,7 @@ class _AdminState extends State<AdminScreen> {
   @override
   void initState() {
     super.initState();
+    section = widget.initialSection;
     load();
   }
 

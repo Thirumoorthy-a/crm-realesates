@@ -162,7 +162,7 @@ Future<void> assignLead(BuildContext context, CrmApi api, int id) async {
     final d = await api.get('/assignees');
     if (!context.mounted) return;
     int? assignee;
-    final reason = TextEditingController();
+
     final yes = await showFormDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -179,17 +179,12 @@ Future<void> assignLead(BuildContext context, CrmApi api, int id) async {
                   .map(
                     (u) => DropdownMenuItem<int>(
                       value: u['id'],
-                      child: CrmText(u['name']),
+                      enabled: u['eligible'] != false,
+                      child: CrmText(u['label'] ?? u['name']),
                     ),
                   )
                   .toList(),
               onChanged: (v) => assignee = v,
-            ),
-            TextField(
-              controller: reason,
-              decoration: InputDecoration(
-                labelText: AppLanguage.translate('Reason'),
-              ),
             ),
           ],
         ),
@@ -205,15 +200,14 @@ Future<void> assignLead(BuildContext context, CrmApi api, int id) async {
         ],
       ),
     );
-    final text = reason.text;
-    reason.dispose();
+
     if (yes == true && assignee != null) {
       await api.request(
         'POST',
         '/leads/$id/assign',
         body: {
           'assigned_user_id': assignee,
-          'reason': text,
+
           'idempotency_key': 'assign_${DateTime.now().microsecondsSinceEpoch}',
         },
       );

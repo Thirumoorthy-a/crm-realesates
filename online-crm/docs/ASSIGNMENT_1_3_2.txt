@@ -1,0 +1,24 @@
+MURUGAN CRM 1.3.2 (6011) - 18 December 2026
+
+Manual lead assignment no longer asks for a reason in the website or app.
+Audit history still records Manual assignment automatically.
+Assignment dropdowns list all active employees visible to the logged-in user,
+including Sales Managers and Team Leaders, with role labels. Unavailable users,
+users without an active team, and non-sales roles remain visible but disabled.
+Existing capacity, project/team and access checks still apply on submission.
+Admin More menu includes Employees, Teams and WhatsApp leads.
+
+INSTALL
+Back up files and database. Extract murugan-crm-1.3.2-server.zip into the CRM
+application directory beside artisan, replacing included files. Preserve .env,
+APP_KEY, vendor, uploaded files and Firebase private credentials.
+Run php artisan optimize:clear and restart queue workers.
+No new SQL or database reset is required.
+Install the signed 1.3.2 APK after updating the server.
+
+VERIFICATION
+132 backend tests / 1037 assertions passed on disposable SQLite.
+34 Flutter tests passed, including a reason-free Sales Manager assignment.
+Flutter analyzer passed before the final test additions.
+The Android emulator hangs and could not complete interactive verification.
+No production records were modified and no push broadcast was sent.

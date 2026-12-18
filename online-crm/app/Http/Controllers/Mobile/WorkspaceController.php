@@ -95,10 +95,10 @@ class WorkspaceController extends Controller
 
     public function assign(Request $r, int $id, AssignmentService $service)
     {
-        $data = $r->validate(['assigned_user_id' => ['required', 'integer'], 'reason' => ['required', 'string', 'max:500'], 'idempotency_key' => ['required', 'string', 'min:16', 'max:100']]);
+        $data = $r->validate(['assigned_user_id' => ['required', 'integer'], 'reason' => ['nullable', 'string', 'max:500'], 'idempotency_key' => ['required', 'string', 'min:16', 'max:100']]);
         $lead = Lead::visibleTo($r->user())->findOrFail($id);
         $target = User::assignableTo($r->user())->findOrFail($data['assigned_user_id']);
-        $service->assign($lead, $target, $r->user(), $data['reason'], $data['idempotency_key']);
+        $service->assign($lead, $target, $r->user(), ($data['reason'] ?? 'Manual assignment'), $data['idempotency_key']);
 
         return ['saved' => true];
     }

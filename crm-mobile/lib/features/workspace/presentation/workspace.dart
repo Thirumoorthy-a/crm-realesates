@@ -21,6 +21,12 @@ class MoreScreen extends StatelessWidget {
     children: [
       for (final item in [
         if (isCrmAdmin(api))
+          ('Employees', Icons.badge_outlined, AdminScreen(api: api)),
+        if (isCrmAdmin(api))
+          ('Teams', Icons.groups_outlined, AdminScreen(api: api, initialSection: 1)),
+        if (isCrmAdmin(api))
+          ('WhatsApp leads', Icons.chat_outlined, LeadsScreen(api: api, filters: const {'source': 'WhatsApp'})),
+        if (isCrmAdmin(api))
           (
             'Administration',
             Icons.admin_panel_settings_outlined,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:murugan_crm/core/api.dart';
+import 'package:murugan_crm/features/workspace/presentation/lead_edit.dart';
 import 'package:murugan_crm/features/leads/presentation/leads.dart';
 import 'package:murugan_crm/features/leads/presentation/quick_assignment.dart';
 
@@ -83,6 +84,55 @@ class AssignmentApi extends CrmApi {
 }
 
 void main() {
+  testWidgets('Assignment dialog omits reason and offers sales managers', (
+    t,
+  ) async {
+    final api = ManagerAssignmentApi();
+    await t.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => assignLead(context, api, 1),
+              child: const Text('Open assignment'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('Open assignment'));
+    await t.pumpAndSettle();
+    expect(find.text('Reason'), findsNothing);
+    await t.tap(find.byType(DropdownButtonFormField<int>));
+    await t.pumpAndSettle();
+    await t.tap(find.text('QA Manager ? Sales Manager').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Assign').last);
+    await t.pumpAndSettle();
+    expect(api.body?['assigned_user_id'], 8);
+    expect(api.body?.containsKey('reason'), false);
+    expect(t.takeException(), isNull);
+  });
+  testWidgets(
+    'Unassigned legacy server rows retain the admin assignment control',
+    (t) async {
+      final api = LegacyAssignmentApi();
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: LeadsScreen(api: api)),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.dragUntilVisible(
+        find.text('Choose employee'),
+        find.byType(ListView),
+        const Offset(0, -200),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('Choose employee'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
   testWidgets(
     'Admin can see ad details and assign from the lead list without opening a lead',
     (t) async {
@@ -166,4 +216,37 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
+}
+
+class LegacyAssignmentApi extends AssignmentApi {
+  @override
+  Map<String, dynamic> get waitingLead =>
+      super.waitingLead..remove('can_quick_assign');
+}
+
+class ManagerAssignmentApi extends AssignmentApi {
+  Map<String, dynamic>? body;
+  @override
+  Future<Map<String, dynamic>> request(
+    String method,
+    String path, {
+    Map<String, dynamic>? body,
+    String? requestKey,
+    bool replay = false,
+  }) async {
+    if (method == 'GET' && path == '/assignees') {
+      return {
+        'data': [
+          {
+            'id': 8,
+            'name': 'QA Manager',
+            'label': 'QA Manager ? Sales Manager',
+            'eligible': true,
+          },
+        ],
+      };
+    }
+    this.body = body;
+    return {'saved': true};
+  }
 }

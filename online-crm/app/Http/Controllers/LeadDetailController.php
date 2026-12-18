@@ -36,7 +36,7 @@ class LeadDetailController extends Controller
             'transfers' => DB::table('lead_assignments')->where('lead_id', $lead->id)->latest()->paginate(10, ['*'], 'transfers_page'),
             'projects' => Project::visibleTo($request->user())->where('is_active', true)->get(),
             'teams' => Team::visibleTo($request->user())->where('is_active', true)->get(),
-            'executives' => $request->user()->can('assign-leads') ? User::assignableTo($request->user())->whereIn('role', ['member', 'sales_executive', 'team_leader', 'sales_manager'])->where('is_active', true)->get() : collect(),
+            'executives' => $request->user()->can('assign-leads') ? User::assignableTo($request->user())->with('team')->where('is_active', true)->get() : collect(),
         ]);
     }
 
@@ -75,8 +75,8 @@ class LeadDetailController extends Controller
     public function assign(Request $request, Lead $lead, AssignmentService $service)
     {
         Gate::authorize('assign-leads');
-        $data = $request->validate(['assigned_user_id' => ['required', 'integer', 'exists:users,id'], 'reason' => ['required', 'string', 'max:3000'], 'idempotency_key' => ['required', 'uuid']]);
-        $service->assign($lead, User::findOrFail($data['assigned_user_id']), $request->user(), $data['reason'], $data['idempotency_key']);
+        $data = $request->validate(['assigned_user_id' => ['required', 'integer', 'exists:users,id'], 'reason' => ['nullable', 'string', 'max:3000'], 'idempotency_key' => ['required', 'uuid']]);
+        $service->assign($lead, User::findOrFail($data['assigned_user_id']), $request->user(), ($data['reason'] ?? 'Manual assignment'), $data['idempotency_key']);
 
         return back()->with('notice', 'Lead transferred; pending tasks and scheduled visits moved to the new executive.');
     }

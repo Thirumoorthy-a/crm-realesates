@@ -263,7 +263,8 @@ class _LeadsScreenState extends State<LeadsScreen> {
                           ),
                         ),
                       const SizedBox(height: 10),
-                      if (adminAssign && lead['can_quick_assign'] == true)
+                      if (adminAssign && (lead['can_quick_assign'] == true ||
+                          (!lead.containsKey('can_quick_assign') && lead.containsKey('assignee') && lead['assignee'] == null)))
                         QuickLeadAssignment(
                           key: ValueKey('assign-${lead['id']}'),
                           api: widget.api,

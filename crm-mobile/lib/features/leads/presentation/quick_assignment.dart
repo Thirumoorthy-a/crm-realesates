@@ -122,7 +122,11 @@ class _QuickAssignmentState extends State<QuickLeadAssignment> {
             for (final e in employees!)
               DropdownMenuItem(
                 value: e['id'] as int,
-                child: Text('${e['name']}', overflow: TextOverflow.ellipsis),
+                enabled: e['eligible'] != false,
+                child: Text(
+                  '${e['label'] ?? e['name']}',
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
           ],
           onChanged: saving ? null : (v) => setState(() => employee = v),

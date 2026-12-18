@@ -106,7 +106,10 @@ class CrmController extends Controller
     {
         abort_unless($request->user()->hasPermission('lead.create') || $request->user()->hasPermission('lead.assign'), 403);
 
-        return ['data' => User::assignableTo($request->user())->where('is_active', true)->where('is_available', true)->whereIn('role', ['member', 'sales_executive', 'team_leader', 'sales_manager'])->whereHas('team', fn ($q) => $q->where('is_active', true))->get(['id', 'name'])];
+        return ['data' => User::assignableTo($request->user())->with('team')->where('is_active', true)->orderBy('name')->get()->map(fn (User $user) => [
+            'id' => $user->id, 'name' => $user->name, 'role' => $user->role,
+            'label' => $user->assignmentLabel(), 'eligible' => $user->assignmentUnavailableReason() === null,
+        ])];
     }
 
     public function createLead(Request $request, LeadIntakeService $service)
