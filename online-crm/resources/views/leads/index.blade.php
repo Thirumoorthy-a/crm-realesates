@@ -120,13 +120,13 @@
                     <td>{{ $meta['meta_page_name'] ?? (isset($meta['meta_page_id']) ? 'Page #'.$meta['meta_page_id'] : '—') }}</td>
                     <td>{{ $meta['meta_form_name'] ?? (isset($meta['meta_form_id']) ? 'Form #'.$meta['meta_form_id'] : '—') }}</td>
                     <td style="min-width:180px;overflow-wrap:anywhere">{{ $origin['project'] ?? $origin['campaign'] ?: 'Project not recorded' }}@if($origin['ad_headline'])<br>{{ $origin['ad_headline'] }}@endif @if($origin['ad_id'])<br><small>Ad ID: {{ $origin['ad_id'] }}</small>@endif</td>
-                    <td style="min-width:200px">{{ $lead->team?->name ?? 'Unassigned' }}<br><span class="muted">{{ $lead->assignee?->name ?? 'Unassigned' }}</span>
-                    @if($lead->assigned_user_id)<br><small>{{ match(\App\Services\LeadAssignmentInbox::mode($lead)) { 'automatic' => 'Automatically assigned', 'manual' => 'Manually assigned', default => 'Assigned' } }}</small>
+                    <td style="min-width:200px">{{ $lead->team?->name ?? 'Unassigned' }}<br>@if($lead->assigned_user_id)<span class="assignment-owner">Assigned to: {{ $lead->assignee?->name ?? 'Employee' }}</span>@else<span class="assignment-waiting">Awaiting assignment</span>@endif
+                    @if($lead->assigned_user_id)<br><small class="assignment-method">{{ match(\App\Services\LeadAssignmentInbox::mode($lead)) { 'automatic' => 'Automatically assigned', 'manual' => 'Manually assigned', default => 'Assigned' } }}</small>
                     @elseif($assignmentSummary)
                     <form method="post" action="{{ route('leads.quick-assign', $lead) }}" class="stack-form" data-quick-assign="{{ $lead->id }}">
                     @csrf<input type="hidden" name="assignment_lead_id" value="{{ $lead->id }}"><input type="hidden" name="idempotency_key" value="{{ \Illuminate\Support\Str::uuid() }}">
                     <label class="sr-only" for="assign-{{ $lead->id }}">Assign {{ $lead->name }} to employee</label>
-                    <select id="assign-{{ $lead->id }}" name="assigned_user_id" required><option value="">Choose employee</option>@foreach($members as $member)<option value="{{ $member->id }}" @disabled($member->assignmentUnavailableReason())>{{ $member->assignmentLabel() }}</option> @endforeach</select><button type="submit">Assign</button></form>
+                    <select id="assign-{{ $lead->id }}" name="assigned_user_id" required><option value="">Choose employee</option>@foreach($members as $member)<option value="{{ $member->id }}" @disabled($member->assignmentUnavailableReason())>{{ $member->assignmentLabel() }}</option> @endforeach</select><button type="submit" class="assignment-action">Assign</button></form>
                     @endif
                     </td>
                     <td style="min-width:200px;max-width:320px;overflow-wrap:anywhere">{{ \Illuminate\Support\Str::limit($lead->campaign, 100) }}<br><span class="muted">{{ \Illuminate\Support\Str::limit(preg_replace('/\s+/u', ' ', $lead->inquiry ?? ''), 160) }}</span><br><a href="{{ route('leads.show', $lead) }}">View lead &rarr;</a></td>

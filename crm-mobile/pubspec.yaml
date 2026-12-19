@@ -1,7 +1,7 @@
 name: murugan_crm
 description: Murugan Land Developers sales workspace.
 publish_to: none
-version: 1.3.2+6011
+version: 1.3.3+6012
 environment:
   sdk: ^3.12.0
 dependencies:

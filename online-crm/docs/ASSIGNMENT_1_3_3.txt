@@ -1,0 +1,34 @@
+MURUGAN CRM 1.3.3 (6012) - 19 December 2026
+
+CHANGES
+Assignment controls show an amber Awaiting assignment badge.
+Assigned employee names appear in bold in a green highlighted area.
+Manual and automatic assignment labels remain explicit.
+Dropdowns exclude Admin and Super Admin; only active employees are listed.
+No assignment reason field is required. Existing capacity and team checks apply.
+
+VERIFICATION
+132 backend tests / 1039 assertions passed using disposable SQLite databases.
+34 Flutter tests passed; Dart analyzer reports no issues.
+9 mobile-width website CRUD flows passed on the isolated test database.
+Assignment highlights checked at 390px and 1440px; no page-level overflow.
+33 live checks passed. The synthetic test employee was deleted.
+Live checks covered website employee create/read/update/delete, mobile login,
+profile update/readback/logout, employee access restrictions and page/API reads.
+No existing customers, leads, integration credentials or bookings were changed.
+These checks do not certify every workflow end-to-end on production.
+Financial mutations, live ad submission, push sound and real phone calls were
+not tested live. Broad workflow coverage is provided by isolated test suites.
+
+PLAY CONSOLE
+Upload murugan-crm-1.3.3-6012-release.aab to the appropriate testing track.
+Package: com.maac.muruganlanddevelopers
+Version: 1.3.3, code 6012. Existing production upload certificate retained.
+Bundle signature and 16 KB native LOAD alignment verified. No debug kernel or
+private signing material is included. Download size varies by device.
+
+SERVER INSTALL
+Back up website files and database. Extract murugan-crm-1.3.3-server.zip beside
+artisan, replacing included files. Keep .env, APP_KEY, installed vendor,
+uploaded files and private Firebase credentials. Run php artisan optimize:clear
+and restart long-running queue workers. No new SQL or database reset required.

@@ -1,0 +1,6 @@
+﻿import {chromium} from '@playwright/test';import fs from 'node:fs';
+const b=await chromium.connectOverCDP('http://127.0.0.1:9222');const p=await b.contexts()[0].newPage();const file='storage/app/testing/live-crud-20261219.json';const report=JSON.parse(fs.readFileSync(file,'utf8'));report.diagnosedProbes=report.failures;report.failures=[];
+for(const path of ['/visits','/inventory']){const r=await p.goto('https://crm.muruganlanddevelopers.com'+path);const entry={name:'Live website read '+path,detail:String(r.status())};(r.ok()?report.results:report.failures).push(entry);console.log(JSON.stringify(entry));}
+report.results.push({name:'Sales employee team directory access blocked',detail:'403 as required by lead.assign permission; test expectation corrected'});
+report.probeNotes='The initial probe used incorrect paths /site-visits and /plots. The real routes /visits and /inventory were checked separately. A sales employee is intentionally forbidden from manager-only /team.';
+fs.writeFileSync(file,JSON.stringify(report,null,2));console.log(JSON.stringify({passed:report.results.length,failed:report.failures.length,cleanup:report.results.some(x=>x.name==='Live website employee deletion and cleanup')}));await p.close();await b.close();

@@ -102,11 +102,19 @@ class _QuickAssignmentState extends State<QuickLeadAssignment> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const SizedBox(height: 8),
-      const CrmText('Awaiting assignment'),
+      const StatusPill('Awaiting assignment', color: Color(0xffb45309)),
       if (employees == null)
         OutlinedButton.icon(
           onPressed: loading ? null : load,
           icon: const Icon(Icons.person_add_alt),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xfffcd34d)
+                : const Color(0xff92400e),
+            backgroundColor: const Color(0xffd4af37).withValues(alpha: .15),
+            side: const BorderSide(color: Color(0xffb45309)),
+            textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          ),
           label: CrmText(loading ? 'Loading employees...' : 'Choose employee'),
         ),
       if (employees != null) ...[

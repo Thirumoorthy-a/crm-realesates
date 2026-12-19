@@ -231,11 +231,35 @@ class _LeadsScreenState extends State<LeadsScreen> {
                           origin['form_name'] ?? origin['form_id'],
                         ),
                       if (lead['assignee'] != null)
-                        DetailLine('Assigned to', lead['assignee']),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            'Assigned to: ${lead['assignee']}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onPrimaryContainer,
+                            ),
+                          ),
+                        ),
                       if (lead['assignment_mode'] == 'automatic')
-                        const StatusPill('Automatically assigned'),
+                        const StatusPill(
+                          'Automatically assigned',
+                          color: Color(0xff1d4ed8),
+                        ),
                       if (lead['assignment_mode'] == 'manual')
-                        const StatusPill('Manually assigned'),
+                        const StatusPill(
+                          'Manually assigned',
+                          color: Color(0xff087c42),
+                        ),
                       if (lead['temperature'] != null)
                         StatusPill(lead['temperature']),
                       const SizedBox(height: 8),
@@ -263,8 +287,11 @@ class _LeadsScreenState extends State<LeadsScreen> {
                           ),
                         ),
                       const SizedBox(height: 10),
-                      if (adminAssign && (lead['can_quick_assign'] == true ||
-                          (!lead.containsKey('can_quick_assign') && lead.containsKey('assignee') && lead['assignee'] == null)))
+                      if (adminAssign &&
+                          (lead['can_quick_assign'] == true ||
+                              (!lead.containsKey('can_quick_assign') &&
+                                  lead.containsKey('assignee') &&
+                                  lead['assignee'] == null)))
                         QuickLeadAssignment(
                           key: ValueKey('assign-${lead['id']}'),
                           api: widget.api,
